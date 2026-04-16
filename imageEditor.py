@@ -153,11 +153,14 @@ class ImageEditor(tk.Tk):
         color_picker_icon = color_picker_icon.resize((25, 25), Image.Resampling.LANCZOS)
         color_picker_icon = ImageTk.PhotoImage(color_picker_icon)
 
-        self.top_toolbar_color = "#2c3e50"
-        self.bottom_toolbar_color = "#34495e"
-        self.button_normal_color = "#34495e"
-        self.button_hover_color = "#2980b9"
-        self.button_text_color = "white"
+        self.top_toolbar_color = "#2d3436"
+        self.bottom_toolbar_color = "#2d3436"
+        self.button_normal_color = "#ffffff"
+        self.button_hover_color = "#dfe6e9"
+        self.button_text_color = "#2d3436"
+        self.button_pressed_color = "#b2bec3"
+        self.button_border_width = 2
+        self.button_relief = "raised"
 
         self.top_toolbar = tk.Frame(self.image_editor_window, background=self.top_toolbar_color, height=50)
         self.top_toolbar.pack(fill="x")
@@ -709,17 +712,28 @@ class ImageEditor(tk.Tk):
         if image_path_object:
             image_path = image_path_object.name
             if self.draw_active:
+                if self.lines_drawn:
+                    self.image_copy = self.image_before_draw.copy()
+                    self.image_copy_resized = self.image_copy.resize(self.current_resized_image_size, Image.Resampling.LANCZOS)
+
                 for line in self.lines_drawn:
                     self.image_canvas.delete(line)
                 self.lines_drawn = []
 
-                # as crop is still active after cropping the image so on calling activate_crop, it will get deactivated
-                self.activate_draw()
+                self.draw_toolbar.pack_forget()
+                self.draw_save.pack_forget()
+
+                self.image_canvas.configure(cursor='arrow')
+                self.draw_b.configure(image=self.unchecked_icon)
+                self.draw_active = False
+
+                self.crop_b.configure(state="normal")
+                self.adjust_b.configure(state="normal")
+                self.filter_b.configure(state="normal")
 
             if self.crop_active:
                 self.image_canvas.delete(self.rect)
 
-                # as crop is still active after cropping the image so on calling activate_crop, it will get deactivated
                 self.activate_crop()
 
             self.image_copy.save(image_path)
@@ -802,8 +816,8 @@ class Adjustments(tk.Toplevel):
         super().__init__(parent)
 
         self.parent = parent
-        self.configure(background="#2c3e50")
-        self.geometry("320x260+600+200")
+        self.configure(background="#ffffff")
+        self.geometry("400x320+600+200")
         self.title("Adjustments")
         self.transient(parent)
         self.grab_set()
@@ -816,73 +830,76 @@ class Adjustments(tk.Toplevel):
 
         self.modifications = {'contrast': 1.0, 'sharpness': 1.0, 'brightness': 1.0}
 
-        background_color1 = '#34495e'
-        title_color = '#2980b9'
-        text_color = 'white'
+        background_color1 = '#ffffff'
+        title_color = '#0984e3'
+        text_color = '#2d3436'
+        button_bg_cancel = '#e74c3c'
+        button_bg_apply = '#27ae60'
+        button_fg = 'white'
 
         f1 = tk.Frame(self, background=background_color1)
-        f1.pack(fill="both", expand=True, padx=10, pady=10)
+        f1.pack(fill="both", expand=True, padx=15, pady=15)
 
-        title_label = tk.Label(f1, text="Adjustments", background=title_color, foreground=text_color,
-                              font="lucida 11 bold", pady=5)
+        title_label = tk.Label(f1, text="Adjustments", background=title_color, foreground=button_fg,
+                              font="lucida 12 bold", pady=8)
         title_label.pack(fill="x")
 
         controls_frame = tk.Frame(f1, background=background_color1)
-        controls_frame.pack(fill="both", expand=True, pady=10)
+        controls_frame.pack(fill="both", expand=True, pady=15)
 
         contrast_frame = tk.Frame(controls_frame, background=background_color1)
-        contrast_frame.pack(fill="x", pady=5)
+        contrast_frame.pack(fill="x", pady=8)
         contrast_l = tk.Label(contrast_frame, text="Contrast", font="lucida 10 bold", background=background_color1,
                               foreground=text_color, width=10, anchor="w")
         contrast_l.pack(side="left", padx=5)
-        self.contrast_b = tk.Scale(contrast_frame, from_=0, to=100, sliderrelief='flat',
+        self.contrast_b = tk.Scale(contrast_frame, from_=0, to=100, sliderrelief='raised',
                                    command=lambda e: self.adjust(e, 'contrast'),
-                                   orient="horizontal", highlightthickness=0, background=background_color1, fg=text_color,
-                                   troughcolor='#73B5FA', activebackground='#1065BF', length=150)
+                                   orient="horizontal", highlightthickness=1, background=background_color1, fg=text_color,
+                                   troughcolor='#dfe6e9', activebackground='#74b9ff', length=200, bd=2)
         self.contrast_b.set(50)
         self.contrast_b.pack(side="left", padx=5)
 
         sharpness_frame = tk.Frame(controls_frame, background=background_color1)
-        sharpness_frame.pack(fill="x", pady=5)
+        sharpness_frame.pack(fill="x", pady=8)
         sharpness_l = tk.Label(sharpness_frame, text="Sharpness", font="lucida 10 bold", background=background_color1,
                                foreground=text_color, width=10, anchor="w")
         sharpness_l.pack(side="left", padx=5)
-        self.sharpness_b = tk.Scale(sharpness_frame, from_=0, to=100, sliderrelief='flat',
+        self.sharpness_b = tk.Scale(sharpness_frame, from_=0, to=100, sliderrelief='raised',
                                     command=lambda e: self.adjust(e, 'sharpness'),
-                                    orient="horizontal", highlightthickness=0, background=background_color1, fg=text_color,
-                                    troughcolor='#73B5FA', activebackground='#1065BF', length=150)
+                                    orient="horizontal", highlightthickness=1, background=background_color1, fg=text_color,
+                                    troughcolor='#dfe6e9', activebackground='#74b9ff', length=200, bd=2)
         self.sharpness_b.set(50)
         self.sharpness_b.pack(side="left", padx=5)
 
         brightness_frame = tk.Frame(controls_frame, background=background_color1)
-        brightness_frame.pack(fill="x", pady=5)
+        brightness_frame.pack(fill="x", pady=8)
         brightness_l = tk.Label(brightness_frame, text="Brightness", font="lucida 10 bold", background=background_color1,
                                 foreground=text_color, width=10, anchor="w")
         brightness_l.pack(side="left", padx=5)
-        self.brightness_b = tk.Scale(brightness_frame, from_=0, to=100, sliderrelief='flat',
+        self.brightness_b = tk.Scale(brightness_frame, from_=0, to=100, sliderrelief='raised',
                                      command=lambda e: self.adjust(e, 'brightness'),
-                                     orient="horizontal", highlightthickness=0, background=background_color1,
+                                     orient="horizontal", highlightthickness=1, background=background_color1,
                                      fg=text_color,
-                                     troughcolor='#73B5FA', activebackground='#1065BF', length=150)
+                                     troughcolor='#dfe6e9', activebackground='#74b9ff', length=200, bd=2)
         self.brightness_b.set(50)
         self.brightness_b.pack(side="left", padx=5)
 
         buttons_frame = tk.Frame(f1, background=background_color1)
-        buttons_frame.pack(fill="x", pady=10)
+        buttons_frame.pack(fill="x", pady=15)
 
-        cancel_b = tk.Button(buttons_frame, text="Cancel", command=self.cancel, relief="flat", background="#e74c3c",
-                             foreground=text_color, font="lucida 10 bold", cursor="hand2", padx=20, pady=5,
-                             activebackground="#c0392b")
-        cancel_b.bind("<Enter>", lambda e: mouse_hover(cancel_b, color="#c0392b"))
-        cancel_b.bind("<Leave>", lambda e: mouse_not_hover(cancel_b, color="#e74c3c"))
-        cancel_b.pack(side="left", padx=20, expand=True)
+        cancel_b = tk.Button(buttons_frame, text="Cancel", command=self.cancel, relief="raised", background=button_bg_cancel,
+                             foreground=button_fg, font="lucida 10 bold", cursor="hand2", padx=25, pady=8,
+                             activebackground='#c0392b', bd=2)
+        cancel_b.bind("<Enter>", lambda e: mouse_hover(cancel_b, color='#c0392b'))
+        cancel_b.bind("<Leave>", lambda e: mouse_not_hover(cancel_b, color=button_bg_cancel))
+        cancel_b.pack(side="left", padx=30, expand=True)
 
-        apply_b = tk.Button(buttons_frame, text="Apply", command=self.apply, relief="flat", background="#27ae60",
-                            foreground=text_color,
-                            font="lucida 10 bold", padx=20, pady=5, cursor="hand2", activebackground="#229954")
-        apply_b.bind("<Enter>", lambda e: mouse_hover(apply_b, color="#229954"))
-        apply_b.bind("<Leave>", lambda e: mouse_not_hover(apply_b, color="#27ae60"))
-        apply_b.pack(side="left", padx=20, expand=True)
+        apply_b = tk.Button(buttons_frame, text="Apply", command=self.apply, relief="raised", background=button_bg_apply,
+                            foreground=button_fg,
+                            font="lucida 10 bold", padx=25, pady=8, cursor="hand2", activebackground='#229954', bd=2)
+        apply_b.bind("<Enter>", lambda e: mouse_hover(apply_b, color='#229954'))
+        apply_b.bind("<Leave>", lambda e: mouse_not_hover(apply_b, color=button_bg_apply))
+        apply_b.pack(side="left", padx=30, expand=True)
 
     def adjust(self, e, changes):
         im2 = self.image_copy
@@ -1011,8 +1028,8 @@ class Filters(tk.Toplevel):
     def __init__(self, parent, image_copy, modified_img, image_copy_resized, modified_img_resized):
         super().__init__(parent)
 
-        self.configure(background="#2c3e50")
-        self.geometry("200x320+700+200")
+        self.configure(background="#ffffff")
+        self.geometry("250x380+700+200")
         self.title("Filters")
         self.transient(parent)
         self.grab_set()
@@ -1026,67 +1043,70 @@ class Filters(tk.Toplevel):
         self.image_copy_resized = image_copy_resized
         self.modified_img_resized = modified_img_resized
 
-        background_color1 = '#34495e'
-        title_color = '#2980b9'
-        text_color = 'white'
-        button_normal_color = '#34495e'
-        button_hover_color = '#2980b9'
+        background_color1 = '#ffffff'
+        title_color = '#0984e3'
+        text_color = '#2d3436'
+        button_normal_color = '#dfe6e9'
+        button_hover_color = '#b2bec3'
+        button_bg_cancel = '#e74c3c'
+        button_bg_apply = '#27ae60'
+        button_fg = 'white'
 
         f1 = tk.Frame(self, background=background_color1)
-        f1.pack(fill="both", expand=True, padx=10, pady=10)
+        f1.pack(fill="both", expand=True, padx=15, pady=15)
 
-        title_label = tk.Label(f1, text="Filters", background=title_color, foreground=text_color,
-                              font="lucida 11 bold", pady=5)
+        title_label = tk.Label(f1, text="Filters", background=title_color, foreground=button_fg,
+                              font="lucida 12 bold", pady=8)
         title_label.pack(fill="x")
 
         filters_frame = tk.Frame(f1, background=background_color1)
-        filters_frame.pack(fill="both", expand=True, pady=10)
+        filters_frame.pack(fill="both", expand=True, pady=15)
 
         emboss_b = tk.Button(filters_frame, text="Emboss", font="lucida 10 bold", command=lambda: self.filters(emboss_b),
-                             foreground=text_color, background=button_normal_color, padx=20, pady=5,
-                             cursor="hand2", relief="flat", activebackground=button_hover_color)
+                             foreground=text_color, background=button_normal_color, padx=20, pady=8,
+                             cursor="hand2", relief="raised", activebackground=button_hover_color, bd=2)
         emboss_b.bind("<Enter>", lambda e: mouse_hover(emboss_b, color=button_hover_color))
         emboss_b.bind("<Leave>", lambda e: mouse_not_hover(emboss_b, color=button_normal_color))
         emboss_b.pack(fill="x", pady=5)
 
         grey_b = tk.Button(filters_frame, text="Grey", font="lucida 10 bold", command=lambda: self.filters(grey_b),
-                           foreground=text_color, background=button_normal_color, padx=20, pady=5,
-                           cursor="hand2", relief="flat", activebackground=button_hover_color)
+                           foreground=text_color, background=button_normal_color, padx=20, pady=8,
+                           cursor="hand2", relief="raised", activebackground=button_hover_color, bd=2)
         grey_b.bind("<Enter>", lambda e: mouse_hover(grey_b, color=button_hover_color))
         grey_b.bind("<Leave>", lambda e: mouse_not_hover(grey_b, color=button_normal_color))
         grey_b.pack(fill="x", pady=5)
 
         negative_b = tk.Button(filters_frame, text="Negative", font="lucida 10 bold",
                                command=lambda: self.filters(negative_b), foreground=text_color,
-                               background=button_normal_color, padx=20, pady=5,
-                               cursor="hand2", relief="flat", activebackground=button_hover_color)
+                               background=button_normal_color, padx=20, pady=8,
+                               cursor="hand2", relief="raised", activebackground=button_hover_color, bd=2)
         negative_b.bind("<Enter>", lambda e: mouse_hover(negative_b, color=button_hover_color))
         negative_b.bind("<Leave>", lambda e: mouse_not_hover(negative_b, color=button_normal_color))
         negative_b.pack(fill="x", pady=5)
 
         blur_b = tk.Button(filters_frame, text="Gaussian Blur", font="lucida 10 bold",
                            command=lambda: self.filters(blur_b), foreground=text_color,
-                           background=button_normal_color, padx=20, pady=5,
-                           cursor="hand2", relief="flat", activebackground=button_hover_color)
+                           background=button_normal_color, padx=20, pady=8,
+                           cursor="hand2", relief="raised", activebackground=button_hover_color, bd=2)
         blur_b.bind("<Enter>", lambda e: mouse_hover(blur_b, color=button_hover_color))
         blur_b.bind("<Leave>", lambda e: mouse_not_hover(blur_b, color=button_normal_color))
         blur_b.pack(fill="x", pady=5)
 
         buttons_frame = tk.Frame(f1, background=background_color1)
-        buttons_frame.pack(fill="x", pady=10)
+        buttons_frame.pack(fill="x", pady=15)
 
-        cancel_b = tk.Button(buttons_frame, text="Cancel", command=self.cancel, background="#e74c3c",
-                             foreground=text_color, font="lucida 10 bold", cursor="hand2",
-                             padx=15, pady=5, relief="flat", activebackground="#c0392b")
-        cancel_b.bind("<Enter>", lambda e: mouse_hover(cancel_b, color="#c0392b"))
-        cancel_b.bind("<Leave>", lambda e: mouse_not_hover(cancel_b, color="#e74c3c"))
+        cancel_b = tk.Button(buttons_frame, text="Cancel", command=self.cancel, background=button_bg_cancel,
+                             foreground=button_fg, font="lucida 10 bold", cursor="hand2",
+                             padx=20, pady=8, relief="raised", activebackground='#c0392b', bd=2)
+        cancel_b.bind("<Enter>", lambda e: mouse_hover(cancel_b, color='#c0392b'))
+        cancel_b.bind("<Leave>", lambda e: mouse_not_hover(cancel_b, color=button_bg_cancel))
         cancel_b.pack(side="left", expand=True)
 
-        apply_b = tk.Button(buttons_frame, text="Apply", command=self.apply, background="#27ae60",
-                            foreground=text_color, font="lucida 10 bold", padx=15, pady=5,
-                            cursor="hand2", relief="flat", activebackground="#229954")
-        apply_b.bind("<Enter>", lambda e: mouse_hover(apply_b, color="#229954"))
-        apply_b.bind("<Leave>", lambda e: mouse_not_hover(apply_b, color="#27ae60"))
+        apply_b = tk.Button(buttons_frame, text="Apply", command=self.apply, background=button_bg_apply,
+                            foreground=button_fg, font="lucida 10 bold", padx=20, pady=8,
+                            cursor="hand2", relief="raised", activebackground='#229954', bd=2)
+        apply_b.bind("<Enter>", lambda e: mouse_hover(apply_b, color='#229954'))
+        apply_b.bind("<Leave>", lambda e: mouse_not_hover(apply_b, color=button_bg_apply))
         apply_b.pack(side="left", expand=True)
 
     def filters(self, button):
