@@ -677,7 +677,9 @@ class ImageEditor(tk.Tk):
 
     def image_after_draw(self):
         if self.lines_drawn:
-            self.image_copy = self.image_before_draw
+            self.image_copy = self.image_before_draw.copy()
+            
+            self.image_copy_resized = self.image_copy.resize(self.current_resized_image_size, Image.Resampling.LANCZOS)
 
             for line in self.lines_drawn:
                 self.image_canvas.delete(line)
@@ -801,10 +803,10 @@ class Adjustments(tk.Toplevel):
 
         self.parent = parent
         self.configure(background="#2c3e50")
-        self.wm_overrideredirect(True)
+        self.geometry("320x260+600+200")
+        self.title("Adjustments")
+        self.transient(parent)
         self.grab_set()
-        self.winfo_parent()
-        self.geometry("320x220+600+200")
 
         self.image_copy = image_copy
         self.modified_img = modified_img
@@ -1010,10 +1012,10 @@ class Filters(tk.Toplevel):
         super().__init__(parent)
 
         self.configure(background="#2c3e50")
-        self.wm_overrideredirect(True)
+        self.geometry("200x320+700+200")
+        self.title("Filters")
+        self.transient(parent)
         self.grab_set()
-        self.winfo_parent()
-        self.geometry("200x280+700+200")
         self.filter_ = None
 
         self.parent = parent
