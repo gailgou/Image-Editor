@@ -352,19 +352,21 @@ class ImageEditor(tk.Tk):
         tk.Frame(self.draw_toolbar, width=2, background="#1a252f").pack(side="left", fill="y", padx=10)
 
         self.draw_cancel = tk.Button(self.draw_toolbar, text="Cancel",
-                                     font="lucida 10 bold", cursor="hand2", background="#e74c3c",
-                                     foreground="white", bd=2, command=self.cancel_draw,
-                                     padx=15, pady=5, activebackground="#c0392b", relief="raised")
-        self.draw_cancel.bind("<Enter>", lambda e: mouse_hover(self.draw_cancel, color="#c0392b"))
-        self.draw_cancel.bind("<Leave>", lambda e: mouse_not_hover(self.draw_cancel, color="#e74c3c"))
+                                     font="Arial 12 bold", cursor="hand2", background="white",
+                                     foreground="#c0392b", bd=3, command=self.cancel_draw,
+                                     padx=20, pady=8, activebackground="#fadbd8", relief="raised",
+                                     highlightbackground="#c0392b")
+        self.draw_cancel.bind("<Enter>", lambda e: mouse_hover(self.draw_cancel, color="#fadbd8"))
+        self.draw_cancel.bind("<Leave>", lambda e: mouse_not_hover(self.draw_cancel, color="white"))
         self.draw_cancel.pack(side="left", padx=5)
 
         self.draw_save = tk.Button(self.draw_toolbar, text="Apply",
-                                   font="lucida 10 bold", cursor="hand2", background="#27ae60",
-                                   foreground="white", bd=2, command=self.image_after_draw,
-                                   padx=15, pady=5, activebackground="#229954", relief="raised")
-        self.draw_save.bind("<Enter>", lambda e: mouse_hover(self.draw_save, color="#229954"))
-        self.draw_save.bind("<Leave>", lambda e: mouse_not_hover(self.draw_save, color="#27ae60"))
+                                   font="Arial 12 bold", cursor="hand2", background="white",
+                                   foreground="#2980b9", bd=3, command=self.image_after_draw,
+                                   padx=20, pady=8, activebackground="#d4e6f1", relief="raised",
+                                   highlightbackground="#2980b9")
+        self.draw_save.bind("<Enter>", lambda e: mouse_hover(self.draw_save, color="#d4e6f1"))
+        self.draw_save.bind("<Leave>", lambda e: mouse_not_hover(self.draw_save, color="white"))
         self.draw_save.pack(side="left", padx=5)
 
         self.img2 = None
@@ -858,9 +860,13 @@ class Adjustments(tk.Toplevel):
         background_color1 = '#ffffff'
         title_color = '#0984e3'
         text_color = '#2d3436'
-        button_bg_cancel = '#e74c3c'
-        button_bg_apply = '#27ae60'
-        button_fg = 'white'
+        button_bg_cancel = 'white'
+        button_bg_apply = 'white'
+        button_fg_cancel = '#c0392b'
+        button_fg_apply = '#2980b9'
+        button_border_color_cancel = '#c0392b'
+        button_border_color_apply = '#2980b9'
+        button_font = "Arial 12 bold"
 
         f1 = tk.Frame(self, background=background_color1)
         f1.pack(fill="both", expand=True, padx=15, pady=15)
@@ -913,16 +919,17 @@ class Adjustments(tk.Toplevel):
         buttons_frame.pack(fill="x", pady=15)
 
         cancel_b = tk.Button(buttons_frame, text="Cancel", command=self.cancel, relief="raised", background=button_bg_cancel,
-                             foreground=button_fg, font="lucida 10 bold", cursor="hand2", padx=25, pady=8,
-                             activebackground='#c0392b', bd=2)
-        cancel_b.bind("<Enter>", lambda e: mouse_hover(cancel_b, color='#c0392b'))
+                             foreground=button_fg_cancel, font=button_font, cursor="hand2", padx=30, pady=10,
+                             activebackground='#fadbd8', bd=3, highlightbackground=button_border_color_cancel)
+        cancel_b.bind("<Enter>", lambda e: mouse_hover(cancel_b, color='#fadbd8'))
         cancel_b.bind("<Leave>", lambda e: mouse_not_hover(cancel_b, color=button_bg_cancel))
         cancel_b.pack(side="left", padx=30, expand=True)
 
         apply_b = tk.Button(buttons_frame, text="Apply", command=self.apply, relief="raised", background=button_bg_apply,
-                            foreground=button_fg,
-                            font="lucida 10 bold", padx=25, pady=8, cursor="hand2", activebackground='#229954', bd=2)
-        apply_b.bind("<Enter>", lambda e: mouse_hover(apply_b, color='#229954'))
+                            foreground=button_fg_apply,
+                            font=button_font, padx=30, pady=10, cursor="hand2", activebackground='#d4e6f1', bd=3,
+                            highlightbackground=button_border_color_apply)
+        apply_b.bind("<Enter>", lambda e: mouse_hover(apply_b, color='#d4e6f1'))
         apply_b.bind("<Leave>", lambda e: mouse_not_hover(apply_b, color=button_bg_apply))
         apply_b.pack(side="left", padx=30, expand=True)
 
@@ -1073,9 +1080,13 @@ class Filters(tk.Toplevel):
         text_color = '#2d3436'
         button_normal_color = '#dfe6e9'
         button_hover_color = '#b2bec3'
-        button_bg_cancel = '#e74c3c'
-        button_bg_apply = '#27ae60'
-        button_fg = 'white'
+        button_bg_cancel = 'white'
+        button_bg_apply = 'white'
+        button_fg_cancel = '#c0392b'
+        button_fg_apply = '#2980b9'
+        button_border_color_cancel = '#c0392b'
+        button_border_color_apply = '#2980b9'
+        button_font = "Arial 12 bold"
 
         f1 = tk.Frame(self, background=background_color1)
         f1.pack(fill="both", expand=True, padx=15, pady=15)
@@ -1121,16 +1132,18 @@ class Filters(tk.Toplevel):
         buttons_frame.pack(fill="x", pady=15)
 
         cancel_b = tk.Button(buttons_frame, text="Cancel", command=self.cancel, background=button_bg_cancel,
-                             foreground=button_fg, font="lucida 10 bold", cursor="hand2",
-                             padx=20, pady=8, relief="raised", activebackground='#c0392b', bd=2)
-        cancel_b.bind("<Enter>", lambda e: mouse_hover(cancel_b, color='#c0392b'))
+                             foreground=button_fg_cancel, font=button_font, cursor="hand2",
+                             padx=25, pady=10, relief="raised", activebackground='#fadbd8', bd=3,
+                             highlightbackground=button_border_color_cancel)
+        cancel_b.bind("<Enter>", lambda e: mouse_hover(cancel_b, color='#fadbd8'))
         cancel_b.bind("<Leave>", lambda e: mouse_not_hover(cancel_b, color=button_bg_cancel))
         cancel_b.pack(side="left", expand=True)
 
         apply_b = tk.Button(buttons_frame, text="Apply", command=self.apply, background=button_bg_apply,
-                            foreground=button_fg, font="lucida 10 bold", padx=20, pady=8,
-                            cursor="hand2", relief="raised", activebackground='#229954', bd=2)
-        apply_b.bind("<Enter>", lambda e: mouse_hover(apply_b, color='#229954'))
+                            foreground=button_fg_apply, font=button_font, padx=25, pady=10,
+                            cursor="hand2", relief="raised", activebackground='#d4e6f1', bd=3,
+                            highlightbackground=button_border_color_apply)
+        apply_b.bind("<Enter>", lambda e: mouse_hover(apply_b, color='#d4e6f1'))
         apply_b.bind("<Leave>", lambda e: mouse_not_hover(apply_b, color=button_bg_apply))
         apply_b.pack(side="left", expand=True)
 
