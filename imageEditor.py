@@ -311,13 +311,6 @@ class ImageEditor(tk.Tk):
         self.crop_save.bind("<Enter>", lambda e: mouse_hover(self.crop_save, color="#229954"))
         self.crop_save.bind("<Leave>", lambda e: mouse_not_hover(self.crop_save, color="#27ae60"))
 
-        self.draw_save = tk.Button(self.image_editor_window, image=save_icon, compound='left', text="Apply Draw",
-                                   foreground=self.button_text_color, font="lucida 10 bold", background="#27ae60",
-                                   command=self.image_after_draw, padx=10, pady=5, bd=0, cursor="hand2",
-                                   activebackground="#229954")
-        self.draw_save.bind("<Enter>", lambda e: mouse_hover(self.draw_save, color="#229954"))
-        self.draw_save.bind("<Leave>", lambda e: mouse_not_hover(self.draw_save, color="#27ae60"))
-
         version_label = tk.Label(self.bottom_left, text="v 1.0", background=self.bottom_toolbar_color,
                                    foreground="#bdc3c7", font="lucida 9 bold")
         version_label.pack(side="left")
@@ -349,11 +342,30 @@ class ImageEditor(tk.Tk):
 
         self.color_chooser_button = tk.Button(self.draw_toolbar, image=color_picker_icon, text="Color",
                                               font="lucida 10 bold", cursor="hand2", background=self.button_normal_color,
-                                              foreground=self.button_text_color, bd=0, command=self.choose_color,
-                                              compound="left", padx=10, pady=5, activebackground=self.button_hover_color)
+                                              foreground=self.button_text_color, bd=2, command=self.choose_color,
+                                              compound="left", padx=10, pady=5, activebackground=self.button_hover_color,
+                                              relief="raised")
         self.color_chooser_button.bind("<Enter>", lambda e: mouse_hover(self.color_chooser_button, color=self.button_hover_color))
         self.color_chooser_button.bind("<Leave>", lambda e: mouse_not_hover(self.color_chooser_button, color=self.button_normal_color))
         self.color_chooser_button.pack(side="left", padx=10)
+
+        tk.Frame(self.draw_toolbar, width=2, background="#1a252f").pack(side="left", fill="y", padx=10)
+
+        self.draw_cancel = tk.Button(self.draw_toolbar, text="Cancel",
+                                     font="lucida 10 bold", cursor="hand2", background="#e74c3c",
+                                     foreground="white", bd=2, command=self.cancel_draw,
+                                     padx=15, pady=5, activebackground="#c0392b", relief="raised")
+        self.draw_cancel.bind("<Enter>", lambda e: mouse_hover(self.draw_cancel, color="#c0392b"))
+        self.draw_cancel.bind("<Leave>", lambda e: mouse_not_hover(self.draw_cancel, color="#e74c3c"))
+        self.draw_cancel.pack(side="left", padx=5)
+
+        self.draw_save = tk.Button(self.draw_toolbar, text="Apply",
+                                   font="lucida 10 bold", cursor="hand2", background="#27ae60",
+                                   foreground="white", bd=2, command=self.image_after_draw,
+                                   padx=15, pady=5, activebackground="#229954", relief="raised")
+        self.draw_save.bind("<Enter>", lambda e: mouse_hover(self.draw_save, color="#229954"))
+        self.draw_save.bind("<Leave>", lambda e: mouse_not_hover(self.draw_save, color="#27ae60"))
+        self.draw_save.pack(side="left", padx=5)
 
         self.img2 = None
         self.start_time = time.time()
@@ -546,7 +558,6 @@ class ImageEditor(tk.Tk):
                 self.image_canvas.configure(cursor='pencil')
                 self.draw_b.configure(image=self.checked_icon)
 
-                self.draw_save.pack(side="left", padx=5, in_=self.draw_toolbar)
                 self.draw_toolbar.pack(after=self.top_toolbar, fill="x")
 
                 self.crop_b.configure(state="disabled")
@@ -569,7 +580,6 @@ class ImageEditor(tk.Tk):
                 self.draw_active = False
 
                 self.draw_toolbar.pack_forget()
-                self.draw_save.pack_forget()
 
                 self.crop_b.configure(state="normal")
                 self.adjust_b.configure(state="normal")
@@ -689,7 +699,6 @@ class ImageEditor(tk.Tk):
             self.lines_drawn = []
 
             self.draw_toolbar.pack_forget()
-            self.draw_save.pack_forget()
 
             self.image_canvas.configure(cursor='arrow')
             self.draw_b.configure(image=self.unchecked_icon)
@@ -706,6 +715,23 @@ class ImageEditor(tk.Tk):
         else:
             messagebox.showinfo(title='Cannot apply!', message='You have not drawn anything on the image.')
 
+    def cancel_draw(self):
+        if self.lines_drawn:
+            for line in self.lines_drawn:
+                self.image_canvas.delete(line)
+            self.lines_drawn = []
+            self.image_before_draw = None
+
+        self.draw_toolbar.pack_forget()
+
+        self.image_canvas.configure(cursor='arrow')
+        self.draw_b.configure(image=self.unchecked_icon)
+        self.draw_active = False
+
+        self.crop_b.configure(state="normal")
+        self.adjust_b.configure(state="normal")
+        self.filter_b.configure(state="normal")
+
     def save(self):
         image_path_object = filedialog.asksaveasfile(defaultextension='.jpg')
 
@@ -721,7 +747,6 @@ class ImageEditor(tk.Tk):
                 self.lines_drawn = []
 
                 self.draw_toolbar.pack_forget()
-                self.draw_save.pack_forget()
 
                 self.image_canvas.configure(cursor='arrow')
                 self.draw_b.configure(image=self.unchecked_icon)
@@ -817,7 +842,7 @@ class Adjustments(tk.Toplevel):
 
         self.parent = parent
         self.configure(background="#ffffff")
-        self.geometry("400x320+600+200")
+        self.geometry("400x400+600+200")
         self.title("Adjustments")
         self.transient(parent)
         self.grab_set()
@@ -1029,7 +1054,7 @@ class Filters(tk.Toplevel):
         super().__init__(parent)
 
         self.configure(background="#ffffff")
-        self.geometry("250x380+700+200")
+        self.geometry("300x450+700+200")
         self.title("Filters")
         self.transient(parent)
         self.grab_set()
