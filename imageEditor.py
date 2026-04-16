@@ -326,7 +326,7 @@ class ImageEditor(tk.Tk):
             self.pencil_color = color[1]
 
     def open_image(self):
-        file_object = filedialog.askopenfile(filetype=(('jpg', '*.jpg'), ('png', '*.png')))
+        file_object = filedialog.askopenfile(filetypes=(('jpg', '*.jpg'), ('png', '*.png'), ('jpeg', '*.jpeg')))
         if file_object:
 
             self.open_image_button.configure(image=self.open_image_small_icon, text="Open Image", compound="left",
