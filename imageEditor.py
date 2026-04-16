@@ -40,11 +40,11 @@ class ImageEditor(tk.Tk):
         self.image_editor_window = tk.Frame(self)
 
         wallpaper = Image.open('images_ie/splash_screen_ie.jpg')
-        wallpaper = wallpaper.resize((window_width, window_height - 30), Image.ANTIALIAS)
+        wallpaper = wallpaper.resize((window_width, window_height - 30), Image.Resampling.LANCZOS)
         wallpaper = ImageTk.PhotoImage(wallpaper)
 
         self.loading = Image.open('images_ie/loader_ie.png')
-        self.loading = self.loading.resize((19, 19), Image.ANTIALIAS)
+        self.loading = self.loading.resize((19, 19), Image.Resampling.LANCZOS)
         self.loading = ImageTk.PhotoImage(self.loading)
 
         self.wallpaper_label = tk.Label(self, image=wallpaper, bd=0)
@@ -90,67 +90,67 @@ class ImageEditor(tk.Tk):
         self.error = None
 
         flip_icon = Image.open('images_ie/flip2_ie.png')
-        flip_icon = flip_icon.resize((25, 25), Image.ANTIALIAS)
+        flip_icon = flip_icon.resize((25, 25), Image.Resampling.LANCZOS)
         flip_icon = ImageTk.PhotoImage(flip_icon)
 
         rotate_icon = Image.open('images_ie/rotate_ie.png')
-        rotate_icon = rotate_icon.resize((25, 25), Image.ANTIALIAS)
+        rotate_icon = rotate_icon.resize((25, 25), Image.Resampling.LANCZOS)
         rotate_icon = ImageTk.PhotoImage(rotate_icon)
 
         next_icon = Image.open('images_ie/right_ie.png')
-        next_icon = next_icon.resize((25, 25), Image.ANTIALIAS)
+        next_icon = next_icon.resize((25, 25), Image.Resampling.LANCZOS)
         next_icon = ImageTk.PhotoImage(next_icon)
 
         previous_icon = Image.open('images_ie/left_ie.png')
-        previous_icon = previous_icon.resize((25, 25), Image.ANTIALIAS)
+        previous_icon = previous_icon.resize((25, 25), Image.Resampling.LANCZOS)
         previous_icon = ImageTk.PhotoImage(previous_icon)
 
         adjust_icon = Image.open('images_ie/adjust_ie.png')
-        adjust_icon = adjust_icon.resize((25, 25), Image.ANTIALIAS)
+        adjust_icon = adjust_icon.resize((25, 25), Image.Resampling.LANCZOS)
         adjust_icon = ImageTk.PhotoImage(adjust_icon)
 
         filter_icon = Image.open('images_ie/filter_ie.png')
-        filter_icon = filter_icon.resize((25, 25), Image.ANTIALIAS)
+        filter_icon = filter_icon.resize((25, 25), Image.Resampling.LANCZOS)
         filter_icon = ImageTk.PhotoImage(filter_icon)
 
         save_icon = Image.open('images_ie/save_ie.png')
-        save_icon = save_icon.resize((25, 25), Image.ANTIALIAS)
+        save_icon = save_icon.resize((25, 25), Image.Resampling.LANCZOS)
         save_icon = ImageTk.PhotoImage(save_icon)
 
         delete_icon = Image.open('images_ie/delete_ie.png')
-        delete_icon = delete_icon.resize((25, 25), Image.ANTIALIAS)
+        delete_icon = delete_icon.resize((25, 25), Image.Resampling.LANCZOS)
         delete_icon = ImageTk.PhotoImage(delete_icon)
 
         power_off_icon = Image.open('images_ie/power-button_ie.png')
-        power_off_icon = power_off_icon.resize((25, 25), Image.ANTIALIAS)
+        power_off_icon = power_off_icon.resize((25, 25), Image.Resampling.LANCZOS)
         power_off_icon = ImageTk.PhotoImage(power_off_icon)
 
         self.error_icon = Image.open('images_ie/error_ie.png')
-        self.error_icon = self.error_icon.resize((50, 50), Image.ANTIALIAS)
+        self.error_icon = self.error_icon.resize((50, 50), Image.Resampling.LANCZOS)
         self.error_icon = ImageTk.PhotoImage(self.error_icon)
 
         self.open_image_icon = Image.open('images_ie/open_image_ie.png')
-        self.open_image_icon = self.open_image_icon.resize((150, 120), Image.ANTIALIAS)
+        self.open_image_icon = self.open_image_icon.resize((150, 120), Image.Resampling.LANCZOS)
         self.open_image_icon = ImageTk.PhotoImage(self.open_image_icon)
 
         self.open_image_small_icon = Image.open('images_ie/open_image_ie.png')
-        self.open_image_small_icon = self.open_image_small_icon.resize((50, 40), Image.ANTIALIAS)
+        self.open_image_small_icon = self.open_image_small_icon.resize((50, 40), Image.Resampling.LANCZOS)
         self.open_image_small_icon = ImageTk.PhotoImage(self.open_image_small_icon)
 
         self.checked_icon = Image.open('images_ie/checked_ie.png')
-        self.checked_icon = self.checked_icon.resize((25, 25), Image.ANTIALIAS)
+        self.checked_icon = self.checked_icon.resize((25, 25), Image.Resampling.LANCZOS)
         self.checked_icon = ImageTk.PhotoImage(self.checked_icon)
 
         self.unchecked_icon = Image.open('images_ie/unchecked_ie.png')
-        self.unchecked_icon = self.unchecked_icon.resize((25, 25), Image.ANTIALIAS)
+        self.unchecked_icon = self.unchecked_icon.resize((25, 25), Image.Resampling.LANCZOS)
         self.unchecked_icon = ImageTk.PhotoImage(self.unchecked_icon)
 
         reset_icon = Image.open('images_ie/reset_ie.png')
-        reset_icon = reset_icon.resize((25, 25), Image.ANTIALIAS)
+        reset_icon = reset_icon.resize((25, 25), Image.Resampling.LANCZOS)
         reset_icon = ImageTk.PhotoImage(reset_icon)
 
         color_picker_icon = Image.open('images_ie/color_picker_ie.png')
-        color_picker_icon = color_picker_icon.resize((25, 25), Image.ANTIALIAS)
+        color_picker_icon = color_picker_icon.resize((25, 25), Image.Resampling.LANCZOS)
         color_picker_icon = ImageTk.PhotoImage(color_picker_icon)
 
         heading = tk.Label(self.image_editor_window, text="Image Editor", background="sky blue", font="lucida 9 bold")
@@ -326,7 +326,7 @@ class ImageEditor(tk.Tk):
             self.pencil_color = color[1]
 
     def open_image(self):
-        file_object = filedialog.askopenfile(filetype=(('jpg', '*.jpg'), ('png', '*.png')))
+        file_object = filedialog.askopenfile(filetypes=(('jpg', '*.jpg'), ('png', '*.png'), ('jpeg', '*.jpeg')))
         if file_object:
 
             self.open_image_button.configure(image=self.open_image_small_icon, text="Open Image", compound="left",
@@ -667,9 +667,8 @@ class ImageEditor(tk.Tk):
 
     def delete(self):
         if self.image_paths:
-            import winshell
             self.original_image.close()
-            winshell.delete_file(self.image_paths[self.current_index])
+            os.remove(self.image_paths[self.current_index])
             print(len(self.image_paths), self.current_index)
 
             print(len(self.image_paths), self.current_index)
