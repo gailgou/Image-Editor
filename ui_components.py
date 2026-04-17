@@ -311,13 +311,13 @@ class Filters(tk.Toplevel):
         )
         self.intensity_value_label.pack(side="right", padx=5)
         
-        # 强度滑杆 - 不绑定实时更新，只在松手时应用
+        # 强度滑杆 - 使用延迟应用策略，平衡性能和功能
         self.intensity_scale = tk.Scale(
             intensity_frame, 
             from_=SliderConfig.FILTER_INTENSITY_MIN, 
             to=SliderConfig.FILTER_INTENSITY_MAX, 
             sliderrelief='raised',
-            command=self.on_intensity_drag,  # 只更新显示，不应用效果
+            command=self.on_intensity_change,  # 处理值改变事件
             orient="horizontal", 
             highlightthickness=1, 
             background=background_color1, 
@@ -332,8 +332,9 @@ class Filters(tk.Toplevel):
         self.intensity_scale.set(SliderConfig.FILTER_INTENSITY_DEFAULT)
         self.intensity_scale.pack(fill="x", padx=5, pady=5)
         
-        # 绑定鼠标释放事件，在松手时应用效果
-        self.intensity_scale.bind('<ButtonRelease-1>', self.on_intensity_release)
+        # 延迟应用相关配置
+        self.intensity_apply_delay = 150  # 150毫秒延迟，可根据需要调整
+        self.intensity_apply_id = None  # 用于存储延迟调用的ID
         
         # 清除滤镜按钮
         clear_frame = tk.Frame(f1, background=background_color1)
@@ -422,6 +423,11 @@ class Filters(tk.Toplevel):
     
     def on_filter_select(self, button, filter_key):
         """选择滤镜时的处理"""
+        # 取消之前的延迟调用
+        if self.intensity_apply_id is not None:
+            self.after_cancel(self.intensity_apply_id)
+            self.intensity_apply_id = None
+        
         if self.current_filter_button is not None:
             self.current_filter_button.configure(highlightbackground='#dfe6e9', relief='raised')
         
@@ -462,22 +468,36 @@ class Filters(tk.Toplevel):
         im = ImageTk.PhotoImage(self.modified_img_resized)
         self.parent.show_image(modified=im)
     
-    def on_intensity_drag(self, value):
-        """强度滑杆拖动时的处理 - 只更新显示值，不应用效果"""
+    def on_intensity_change(self, value):
+        """强度滑杆值改变时的处理 - 使用延迟应用策略"""
         if self.full_filter_img is not None:
-            # 只更新显示值，不应用效果
+            # 实时更新显示值
             self.filter_intensity = int(value)
             self.intensity_value_label.configure(text=f"{int(value)}%")
+            
+            # 取消之前的延迟调用
+            if self.intensity_apply_id is not None:
+                self.after_cancel(self.intensity_apply_id)
+            
+            # 设置新的延迟调用
+            self.intensity_apply_id = self.after(
+                self.intensity_apply_delay, 
+                self._apply_filter_intensity
+            )
     
-    def on_intensity_release(self, event):
-        """强度滑杆释放时的处理 - 应用效果"""
+    def _apply_filter_intensity(self):
+        """实际应用滤镜强度 - 延迟调用的回调函数"""
         if self.full_filter_img is not None:
-            # 获取当前滑杆值并应用效果
-            self.filter_intensity = self.intensity_scale.get()
             self.apply_filter_with_intensity()
+            self.intensity_apply_id = None
     
     def clear_filter(self):
         """清除滤镜效果"""
+        # 取消之前的延迟调用
+        if self.intensity_apply_id is not None:
+            self.after_cancel(self.intensity_apply_id)
+            self.intensity_apply_id = None
+        
         self.filter_ = None
         self.full_filter_img = None
         self.full_filter_img_resized = None
