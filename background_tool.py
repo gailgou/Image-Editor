@@ -122,7 +122,7 @@ class BackgroundTool:
             rb.pack(side="left", padx=5)
             self.ratio_buttons[ratio_name] = rb
         
-        bottom_row = tk.Frame(self.background_toolbar, background=UIConfig.TOOLBAR_COLOR)
+        bottom_row = tk.Frame(self.background_toolbar, background=UIConfig.TOP_TOOLBAR_COLOR)
         bottom_row.pack(fill="x", padx=5, pady=5)
         
         self.color_chooser_button = tk.Button(
