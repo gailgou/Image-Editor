@@ -42,7 +42,7 @@ class ImageConfig:
     SPLASH_SCREEN_WIDTH = 500
     SPLASH_SCREEN_HEIGHT = 320
     
-    SUPPORTED_FORMATS = ['jpg', 'png', 'jpeg', 'JPG', 'PNG', 'JPEG']
+    SUPPORTED_FORMATS = ['jpg', 'png', 'jpeg', 'heic', 'JPG', 'PNG', 'JPEG', 'HEIC']
 
 
 class SliderConfig:
@@ -75,6 +75,12 @@ class SliderConfig:
     FILTER_INTENSITY_DEFAULT = 50
     
     PENCIL_COLOR_DEFAULT = 'red'
+    
+    WATERMARK_FONT_SIZE_MIN = 10
+    WATERMARK_FONT_SIZE_MAX = 200
+    WATERMARK_FONT_SIZE_DEFAULT = 36
+    WATERMARK_COLOR_DEFAULT = '#ffffff'
+    WATERMARK_TEXT_DEFAULT = 'Watermark'
 
 
 class FilterConfig:
@@ -99,3 +105,19 @@ class WindowConfig:
     
     ADJUSTMENTS_WINDOW_GEOMETRY = "400x400+600+200"
     FILTERS_WINDOW_GEOMETRY = "350x550+700+200"
+
+
+class BackgroundConfig:
+    """背景功能配置"""
+    
+    COMMON_RATIOS = [
+        ('1:1', (1080, 1080)),
+        ('4:3', (1440, 1080)),
+        ('16:9', (1920, 1080)),
+        ('3:2', (1440, 960)),
+        ('2:3', (960, 1440)),
+        ('9:16', (1080, 1920)),
+    ]
+    
+    DEFAULT_BACKGROUND_COLOR = '#000000'
+    DEFAULT_RATIO = '1:1'
