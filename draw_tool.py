@@ -237,12 +237,24 @@ class DrawTool:
                 orig_x2 = ((event.x - self.image_x_co) * self.current_image_size[0]) / self.current_resized_image_size[0]
                 orig_y2 = ((event.y - self.image_y_co) * self.current_image_size[1]) / self.current_resized_image_size[1]
                 
+                # 计算缩放比例，确保在原始图像上绘制的线条大小与画布上一致
+                scale_width = self.current_image_size[0] / self.current_resized_image_size[0]
+                scale_height = self.current_image_size[1] / self.current_resized_image_size[1]
+                # 使用平均缩放比例
+                scale_factor = (scale_width + scale_height) / 2
+                
+                # 计算在原始图像上应该使用的线条宽度
+                scaled_pencil_size = int(self.pencil_size * scale_factor)
+                # 确保最小宽度为1
+                if scaled_pencil_size < 1:
+                    scaled_pencil_size = 1
+                
                 # 在原始图像上绘制
                 img = ImageDraw.Draw(self.image_before_draw)
                 img.line(
                     [(orig_x1, orig_y1), (orig_x2, orig_y2)], 
                     fill=self.pencil_color, 
-                    width=self.pencil_size + 1
+                    width=scaled_pencil_size
                 )
                 
                 self.lines_drawn.append(lines)

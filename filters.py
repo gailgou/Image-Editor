@@ -1,4 +1,4 @@
-from PIL import ImageFilter, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 from config import FilterConfig, SliderConfig
 
 
