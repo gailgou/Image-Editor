@@ -220,6 +220,10 @@ class Adjustments(tk.Toplevel):
         self.parent.image_copy = self.modified_img
         self.parent.image_copy_resized = self.modified_img_resized
         
+        # 保存当前状态到历史记录
+        if hasattr(self.parent, '_save_current_state'):
+            self.parent._save_current_state()
+        
         im = ImageTk.PhotoImage(self.parent.image_copy_resized)
         self.parent.show_image(modified=im)
         self.destroy()
@@ -540,6 +544,10 @@ class Filters(tk.Toplevel):
         
         if self.filter_:
             self.parent.save_b.configure(state="normal")
+            
+            # 保存当前状态到历史记录
+            if hasattr(self.parent, '_save_current_state'):
+                self.parent._save_current_state()
         
         im = ImageTk.PhotoImage(self.parent.image_copy_resized)
         self.parent.show_image(modified=im)

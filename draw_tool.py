@@ -299,6 +299,10 @@ class DrawTool:
             
             # 启用保存按钮
             self.parent.save_b.configure(state="normal")
+            
+            # 保存当前状态到历史记录
+            if hasattr(self.parent, '_save_current_state'):
+                self.parent._save_current_state()
         else:
             messagebox.showinfo(title='Cannot apply!', message='You have not drawn anything on the image.')
     
