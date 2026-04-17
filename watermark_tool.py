@@ -93,7 +93,7 @@ class WatermarkTool:
             self.watermark_toolbar, text="Text:", 
             font=UIConfig.LABEL_FONT,
             background=UIConfig.TOP_TOOLBAR_COLOR, 
-            foreground=UIConfig.BUTTON_TEXT_COLOR
+            foreground='#ffffff'
         )
         text_label.pack(side="left", padx=5)
         
@@ -104,13 +104,15 @@ class WatermarkTool:
         )
         self.text_input.insert(0, self.watermark_text)
         self.text_input.bind('<Return>', self.on_text_change)
+        self.text_input.bind('<KeyRelease>', self.on_text_change)
+        self.text_input.bind('<FocusOut>', self.on_text_change)
         self.text_input.pack(side="left", padx=5)
         
         font_size_label = tk.Label(
             self.watermark_toolbar, text="Size:", 
             font=UIConfig.LABEL_FONT,
             background=UIConfig.TOP_TOOLBAR_COLOR, 
-            foreground=UIConfig.BUTTON_TEXT_COLOR
+            foreground='#ffffff'
         )
         font_size_label.pack(side="left", padx=5)
         
@@ -120,7 +122,7 @@ class WatermarkTool:
             to=SliderConfig.WATERMARK_FONT_SIZE_MAX, 
             sliderrelief='flat',
             orient="horizontal", 
-            fg=UIConfig.BUTTON_TEXT_COLOR, 
+            fg='#ffffff', 
             highlightthickness=0,
             command=self.change_font_size, 
             cursor="hand2",
@@ -261,7 +263,11 @@ class WatermarkTool:
         if not self.watermark_text:
             return
         
-        display_font_size = int(self.font_size * (self.current_resized_image_size[0] / self.current_image_size[0]))
+        scale_width = self.current_resized_image_size[0] / self.current_image_size[0]
+        scale_height = self.current_resized_image_size[1] / self.current_image_size[1]
+        scale_factor = (scale_width + scale_height) / 2
+        
+        display_font_size = max(int(self.font_size * scale_factor), 12)
         
         self.watermark_canvas_item = self.image_canvas.create_text(
             self.watermark_x, self.watermark_y,
@@ -298,16 +304,22 @@ class WatermarkTool:
             font_paths = [
                 'C:/Windows/Fonts/arial.ttf',
                 'C:/Windows/Fonts/segoeui.ttf',
+                'C:/Windows/Fonts/msyh.ttc',
             ]
         elif system == 'Darwin':
             font_paths = [
                 '/Library/Fonts/Arial.ttf',
+                '/Library/Fonts/Helvetica.ttc',
                 '/System/Library/Fonts/Helvetica.ttc',
+                '/System/Library/Fonts/Arial.ttf',
+                '/Library/Fonts/SF-Pro.ttf',
+                '/System/Library/Fonts/SFNS.ttf',
             ]
         else:
             font_paths = [
                 '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
                 '/usr/share/fonts/TTF/arial.ttf',
+                '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
             ]
         
         for font_path in font_paths:
@@ -317,17 +329,16 @@ class WatermarkTool:
                 continue
         
         try:
-            return ImageFont.load_default()
+            return ImageFont.load_default(size)
         except:
-            return None
+            try:
+                return ImageFont.load_default()
+            except:
+                return None
     
     def apply_watermark(self):
         """应用水印"""
-        if not self.watermark_text:
-            messagebox.showinfo(title='Cannot apply!', message='Please enter watermark text.')
-            return
-        
-        self.watermark_text = self.text_input.get()
+        self.watermark_text = self.text_input.get().strip()
         if not self.watermark_text:
             messagebox.showinfo(title='Cannot apply!', message='Please enter watermark text.')
             return
@@ -336,20 +347,30 @@ class WatermarkTool:
         orig_y = ((self.watermark_y - self.image_y_co) * self.current_image_size[1]) / self.current_resized_image_size[1]
         
         img_with_watermark = self.image_before_watermark.copy()
+        
+        if img_with_watermark.mode != 'RGBA':
+            img_with_watermark = img_with_watermark.convert('RGBA')
+        
         draw = ImageDraw.Draw(img_with_watermark)
         
         font = self._get_system_font(self.font_size)
         
         if font:
-            bbox = draw.textbbox((orig_x, orig_y), self.watermark_text, font=font, anchor='mm')
-            text_width = bbox[2] - bbox[0]
-            text_height = bbox[3] - bbox[1]
+            left, top, right, bottom = draw.textbbox((0, 0), self.watermark_text, font=font)
+            text_width = right - left
+            text_height = bottom - top
             
-            draw.text((orig_x, orig_y), self.watermark_text, 
-                     fill=self.watermark_color, font=font, anchor='mm')
+            draw_x = orig_x - text_width / 2
+            draw_y = orig_y - text_height / 2
+            
+            draw.text((draw_x, draw_y), self.watermark_text, 
+                     fill=self.watermark_color, font=font)
         else:
             draw.text((orig_x, orig_y), self.watermark_text, 
-                     fill=self.watermark_color, anchor='mm')
+                     fill=self.watermark_color)
+        
+        if img_with_watermark.mode == 'RGBA':
+            img_with_watermark = img_with_watermark.convert('RGB')
         
         self.parent.image_copy = img_with_watermark
         

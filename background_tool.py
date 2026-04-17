@@ -89,20 +89,22 @@ class BackgroundTool:
             top_row, text="Ratio:", 
             font=UIConfig.LABEL_FONT,
             background=UIConfig.TOP_TOOLBAR_COLOR, 
-            foreground=UIConfig.BUTTON_TEXT_COLOR
+            foreground='#ffffff'
         )
         ratio_label.pack(side="left", padx=5)
         
         self.ratio_var = tk.StringVar(value=self.selected_ratio)
         
         for ratio_name, ratio_size in BackgroundConfig.COMMON_RATIOS:
+            display_text = f"{ratio_name} ({ratio_size[0]}×{ratio_size[1]})"
             rb = tk.Radiobutton(
-                top_row, text=ratio_name,
+                top_row, text=display_text,
                 variable=self.ratio_var, value=ratio_name,
                 background=UIConfig.TOP_TOOLBAR_COLOR,
-                foreground=UIConfig.BUTTON_TEXT_COLOR,
+                foreground='#ffffff',
                 selectcolor='#73B5FA',
                 activebackground=UIConfig.TOP_TOOLBAR_COLOR,
+                activeforeground='#ffffff',
                 command=self._on_ratio_change,
                 cursor="hand2"
             )
