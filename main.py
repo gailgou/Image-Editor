@@ -14,6 +14,7 @@ from ui_components import Adjustments, Filters
 from image_processor import ImageTransformation, ImageComparison, ImageResizer
 from draw_tool import DrawTool
 from crop_tool import CropTool
+from global_features import HistoryManager, OriginalCompare
 
 
 class ImageEditor(tk.Tk):
@@ -72,9 +73,17 @@ class ImageEditor(tk.Tk):
         self.image_comparison = ImageComparison()
         self.image_resizer = ImageResizer()
         
+        # 全局功能：历史管理器和原图对比
+        self.history_manager = HistoryManager()
+        self.original_compare = None
+        
         # 绘图和裁剪工具将在创建画布后初始化
         self.draw_tool = None
         self.crop_tool = None
+        
+        # undo/redo 按钮引用
+        self.undo_b = None
+        self.redo_b = None
     
     def _create_splash_screen(self):
         """创建启动画面"""
@@ -121,6 +130,10 @@ class ImageEditor(tk.Tk):
         self.crop_tool = CropTool(self, self.image_canvas)
         
         self._create_buttons()
+        
+        # 初始化原图对比功能
+        self.original_compare = OriginalCompare(self, self.image_canvas, self.history_manager)
+        self.original_compare.create_compare_button(self.center_toolbar)
         
         # 为工具设置按钮和图标引用
         self._setup_tools()
@@ -238,6 +251,17 @@ class ImageEditor(tk.Tk):
             self.reset
         )
         
+        # undo/redo 按钮
+        self.undo_b = self._create_toolbar_button(
+            self.left_toolbar, "Undo", self.reset_icon,
+            self.undo, state='disabled'
+        )
+        
+        self.redo_b = self._create_toolbar_button(
+            self.left_toolbar, "Redo", self.reset_icon,
+            self.redo, state='disabled'
+        )
+        
         # 分隔线
         tk.Frame(self.left_toolbar, width=2, background="#1a252f").pack(side="left", fill="y", padx=10)
         
@@ -275,6 +299,11 @@ class ImageEditor(tk.Tk):
             self.center_toolbar, "Flip", self.flip_icon,
             self.mirror
         )
+        
+        # 分隔线
+        tk.Frame(self.center_toolbar, width=2, background="#1a252f").pack(side="left", fill="y", padx=10)
+        
+        # 原图对比按钮（将在初始化 original_compare 后创建）
         
         # 裁剪应用按钮
         self.crop_save = self._create_toolbar_button(
@@ -513,9 +542,11 @@ class ImageEditor(tk.Tk):
             self.error = None
         
         im = None
+        is_new_image = False
         if image:
             try:
                 im = self.photo_image_object(image)
+                is_new_image = True
             except:
                 self.image_copy = self.modified_img = self.original_image_resized = self.original_image = None
                 self.image_canvas.image = ''
@@ -546,6 +577,21 @@ class ImageEditor(tk.Tk):
             self.image_canvas.create_image(self.image_x_co, self.image_y_co, image=im, anchor="nw")
         else:
             self.image_canvas.create_image(self.image_x_co, 0, image=im, anchor="nw")
+        
+        # 如果是新打开的图片，保存原始状态
+        if is_new_image:
+            self.history_manager.save_original_state(
+                self.image_copy,
+                self.image_copy_resized,
+                self.current_image_size,
+                self.current_resized_image_size,
+                self.mirrored
+            )
+            # 更新 undo/redo 按钮状态
+            self._update_undo_redo_buttons()
+            # 更新原图对比按钮状态
+            if self.original_compare:
+                self.original_compare.update_button_state(True)
     
     def previous_image(self):
         """上一张图像"""
@@ -588,6 +634,9 @@ class ImageEditor(tk.Tk):
             
             self.current_resized_image_size = self.modified_img_resized.size
             
+            # 保存历史记录
+            self.save_history()
+            
             im = ImageTk.PhotoImage(self.modified_img_resized)
             self.show_image(modified=im)
     
@@ -607,6 +656,9 @@ class ImageEditor(tk.Tk):
             self.image_copy_resized = self.modified_img_resized
             
             self.compare_images()
+            
+            # 保存历史记录
+            self.save_history()
             
             im = ImageTk.PhotoImage(self.modified_img_resized)
             self.show_image(modified=im)
@@ -729,6 +781,65 @@ class ImageEditor(tk.Tk):
             self.save_b.configure(state="normal")
         else:
             self.save_b.configure(state='disable')
+    
+    def save_history(self):
+        """保存当前状态到历史记录"""
+        if self.image_copy and self.image_copy_resized:
+            self.history_manager.push(
+                self.image_copy,
+                self.image_copy_resized,
+                self.current_image_size,
+                self.current_resized_image_size,
+                self.mirrored
+            )
+            self._update_undo_redo_buttons()
+    
+    def _update_undo_redo_buttons(self):
+        """更新 undo/redo 按钮状态"""
+        if self.undo_b and self.redo_b:
+            if self.history_manager.can_undo():
+                self.undo_b.configure(state="normal")
+            else:
+                self.undo_b.configure(state="disabled")
+            
+            if self.history_manager.can_redo():
+                self.redo_b.configure(state="normal")
+            else:
+                self.redo_b.configure(state="disabled")
+    
+    def undo(self):
+        """撤销上一步操作"""
+        state = self.history_manager.undo()
+        if state:
+            self._restore_state(state)
+            self._update_undo_redo_buttons()
+    
+    def redo(self):
+        """恢复上一步操作"""
+        state = self.history_manager.redo()
+        if state:
+            self._restore_state(state)
+            self._update_undo_redo_buttons()
+    
+    def _restore_state(self, state):
+        """
+        恢复状态
+        
+        Args:
+            state: 包含状态信息的字典
+        """
+        self.image_copy = state['image_copy']
+        self.image_copy_resized = state['image_copy_resized']
+        self.current_image_size = state['current_image_size']
+        self.current_resized_image_size = state['current_resized_image_size']
+        self.mirrored = state['mirrored']
+        
+        # 比较图像以更新保存按钮状态
+        self.compare_images()
+        
+        # 更新显示
+        im = ImageTk.PhotoImage(self.image_copy_resized)
+        self.show_image(modified=im)
     
     def exit_window(self):
         """退出窗口"""

@@ -181,6 +181,10 @@ class CropTool:
             # 启用保存按钮
             self.parent.save_b.configure(state="normal")
             
+            # 保存历史记录
+            if hasattr(self.parent, 'save_history'):
+                self.parent.save_history()
+            
             # 恢复状态
             self.crop_b.configure(image=self.unchecked_icon)
             self.image_canvas.configure(cursor='arrow')

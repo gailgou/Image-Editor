@@ -222,6 +222,11 @@ class Adjustments(tk.Toplevel):
         
         im = ImageTk.PhotoImage(self.parent.image_copy_resized)
         self.parent.show_image(modified=im)
+        
+        # 保存历史记录
+        if has_changes and hasattr(self.parent, 'save_history'):
+            self.parent.save_history()
+        
         self.destroy()
 
 
@@ -543,4 +548,9 @@ class Filters(tk.Toplevel):
         
         im = ImageTk.PhotoImage(self.parent.image_copy_resized)
         self.parent.show_image(modified=im)
+        
+        # 保存历史记录
+        if self.filter_ and hasattr(self.parent, 'save_history'):
+            self.parent.save_history()
+        
         self.destroy()
