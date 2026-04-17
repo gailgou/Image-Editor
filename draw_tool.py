@@ -88,7 +88,7 @@ class DrawTool:
             self.draw_toolbar, text="Size", 
             font=UIConfig.LABEL_FONT,
             background=UIConfig.TOP_TOOLBAR_COLOR, 
-            foreground=UIConfig.BUTTON_TEXT_COLOR
+            foreground='#ffffff'
         )
         pencil_size_label.pack(side="left", padx=5)
         
@@ -99,7 +99,7 @@ class DrawTool:
             to=SliderConfig.PENCIL_SIZE_MAX, 
             sliderrelief='flat',
             orient="horizontal", 
-            fg=UIConfig.BUTTON_TEXT_COLOR, 
+            fg='#ffffff', 
             highlightthickness=0,
             command=self.change_pencil_size, 
             cursor="hand2",
