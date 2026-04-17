@@ -871,7 +871,7 @@ class Adjustments(tk.Toplevel):
         f1 = tk.Frame(self, background=background_color1)
         f1.pack(fill="both", expand=True, padx=15, pady=15)
 
-        title_label = tk.Label(f1, text="Adjustments", background=title_color, foreground=button_fg,
+        title_label = tk.Label(f1, text="Adjustments", background=title_color, foreground='white',
                               font="lucida 12 bold", pady=8)
         title_label.pack(fill="x")
 
@@ -1091,7 +1091,7 @@ class Filters(tk.Toplevel):
         f1 = tk.Frame(self, background=background_color1)
         f1.pack(fill="both", expand=True, padx=15, pady=15)
 
-        title_label = tk.Label(f1, text="Filters", background=title_color, foreground=button_fg,
+        title_label = tk.Label(f1, text="Filters", background=title_color, foreground='white',
                               font="lucida 12 bold", pady=8)
         title_label.pack(fill="x")
 
