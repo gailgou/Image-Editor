@@ -1061,11 +1061,16 @@ class Filters(tk.Toplevel):
         super().__init__(parent)
 
         self.configure(background="#ffffff")
-        self.geometry("300x450+700+200")
+        self.geometry("350x550+700+200")
         self.title("Filters")
         self.transient(parent)
         self.grab_set()
         self.filter_ = None
+        self.filter_intensity = 50
+        self.full_filter_img = None
+        self.full_filter_img_resized = None
+        self.current_filter_button = None
+        self.filter_buttons = {}
 
         self.parent = parent
 
@@ -1102,31 +1107,70 @@ class Filters(tk.Toplevel):
                              foreground=text_color, background=button_normal_color, padx=20, pady=8,
                              cursor="hand2", relief="raised", activebackground=button_hover_color, bd=2)
         emboss_b.bind("<Enter>", lambda e: mouse_hover(emboss_b, color=button_hover_color))
-        emboss_b.bind("<Leave>", lambda e: mouse_not_hover(emboss_b, color=button_normal_color))
+        emboss_b.bind("<Leave>", lambda e: self.on_filter_button_leave(emboss_b))
         emboss_b.pack(fill="x", pady=5)
+        self.filter_buttons['emboss'] = emboss_b
 
         grey_b = tk.Button(filters_frame, text="Grey", font="lucida 10 bold", command=lambda: self.filters(grey_b),
                            foreground=text_color, background=button_normal_color, padx=20, pady=8,
                            cursor="hand2", relief="raised", activebackground=button_hover_color, bd=2)
         grey_b.bind("<Enter>", lambda e: mouse_hover(grey_b, color=button_hover_color))
-        grey_b.bind("<Leave>", lambda e: mouse_not_hover(grey_b, color=button_normal_color))
+        grey_b.bind("<Leave>", lambda e: self.on_filter_button_leave(grey_b))
         grey_b.pack(fill="x", pady=5)
+        self.filter_buttons['grey'] = grey_b
 
         negative_b = tk.Button(filters_frame, text="Negative", font="lucida 10 bold",
                                command=lambda: self.filters(negative_b), foreground=text_color,
                                background=button_normal_color, padx=20, pady=8,
                                cursor="hand2", relief="raised", activebackground=button_hover_color, bd=2)
         negative_b.bind("<Enter>", lambda e: mouse_hover(negative_b, color=button_hover_color))
-        negative_b.bind("<Leave>", lambda e: mouse_not_hover(negative_b, color=button_normal_color))
+        negative_b.bind("<Leave>", lambda e: self.on_filter_button_leave(negative_b))
         negative_b.pack(fill="x", pady=5)
+        self.filter_buttons['negative'] = negative_b
 
         blur_b = tk.Button(filters_frame, text="Gaussian Blur", font="lucida 10 bold",
                            command=lambda: self.filters(blur_b), foreground=text_color,
                            background=button_normal_color, padx=20, pady=8,
                            cursor="hand2", relief="raised", activebackground=button_hover_color, bd=2)
         blur_b.bind("<Enter>", lambda e: mouse_hover(blur_b, color=button_hover_color))
-        blur_b.bind("<Leave>", lambda e: mouse_not_hover(blur_b, color=button_normal_color))
+        blur_b.bind("<Leave>", lambda e: self.on_filter_button_leave(blur_b))
         blur_b.pack(fill="x", pady=5)
+        self.filter_buttons['gaussian blur'] = blur_b
+
+        intensity_frame = tk.Frame(f1, background=background_color1)
+        intensity_frame.pack(fill="x", pady=10)
+
+        intensity_header = tk.Frame(intensity_frame, background=background_color1)
+        intensity_header.pack(fill="x")
+
+        intensity_label = tk.Label(intensity_header, text="Intensity", font="lucida 10 bold", 
+                                    background=background_color1, foreground=text_color)
+        intensity_label.pack(side="left", padx=5)
+
+        self.intensity_value_label = tk.Label(intensity_header, text="50%", font="lucida 10 bold", 
+                                               background=background_color1, foreground=text_color)
+        self.intensity_value_label.pack(side="right", padx=5)
+
+        self.intensity_scale = tk.Scale(intensity_frame, from_=0, to=100, sliderrelief='raised',
+                                         command=self.adjust_intensity,
+                                         orient="horizontal", highlightthickness=1, 
+                                         background=background_color1, fg=text_color,
+                                         troughcolor='#dfe6e9', activebackground='#74b9ff', 
+                                         length=280, bd=2, state='disabled')
+        self.intensity_scale.set(50)
+        self.intensity_scale.pack(fill="x", padx=5, pady=5)
+
+        clear_frame = tk.Frame(f1, background=background_color1)
+        clear_frame.pack(fill="x", pady=5)
+
+        clear_b = tk.Button(clear_frame, text="Clear Filter", font="lucida 10 bold",
+                            command=self.clear_filter, foreground='white',
+                            background='#e74c3c', padx=20, pady=8,
+                            cursor="hand2", relief="raised", activebackground='#c0392b', bd=2,
+                            activeforeground='white')
+        clear_b.bind("<Enter>", lambda e: mouse_hover(clear_b, color='#c0392b'))
+        clear_b.bind("<Leave>", lambda e: mouse_not_hover(clear_b, color='#e74c3c'))
+        clear_b.pack(fill="x", pady=5)
 
         buttons_frame = tk.Frame(f1, background=background_color1)
         buttons_frame.pack(fill="x", pady=15)
@@ -1148,35 +1192,93 @@ class Filters(tk.Toplevel):
         apply_b.pack(side="left", expand=True)
 
     def filters(self, button):
+        if self.current_filter_button is not None:
+            self.current_filter_button.configure(background='#dfe6e9', relief='raised')
+        
         self.filter_ = button['text'].lower()
+        self.current_filter_button = button
+        self.filter_intensity = 50
+        
+        button.configure(background='#74b9ff', relief='sunken')
 
         if self.filter_ == 'emboss':
-            self.modified_img = self.image_copy.filter(ImageFilter.EMBOSS)
-
-            self.modified_img_resized = self.image_copy_resized.filter(ImageFilter.EMBOSS)
-            im = ImageTk.PhotoImage(self.modified_img_resized)
-            self.parent.show_image(modified=im)
+            self.full_filter_img = self.image_copy.filter(ImageFilter.EMBOSS)
+            self.full_filter_img_resized = self.image_copy_resized.filter(ImageFilter.EMBOSS)
 
         elif self.filter_ == 'negative':
-            self.modified_img = ImageOps.invert(self.image_copy)
-
-            self.modified_img_resized = ImageOps.invert(self.image_copy_resized)
-            im = ImageTk.PhotoImage(self.modified_img_resized)
-            self.parent.show_image(modified=im)
+            self.full_filter_img = ImageOps.invert(self.image_copy.convert('RGB'))
+            self.full_filter_img_resized = ImageOps.invert(self.image_copy_resized.convert('RGB'))
 
         elif self.filter_ == 'grey':
-            self.modified_img = ImageOps.grayscale(self.image_copy)
-
-            self.modified_img_resized = ImageOps.grayscale(self.image_copy_resized)
-            im = ImageTk.PhotoImage(self.modified_img_resized)
-            self.parent.show_image(modified=im)
+            self.full_filter_img = ImageOps.grayscale(self.image_copy)
+            self.full_filter_img_resized = ImageOps.grayscale(self.image_copy_resized)
 
         elif self.filter_ == 'gaussian blur':
-            self.modified_img = self.image_copy.filter(ImageFilter.GaussianBlur)
+            self.full_filter_img = self.image_copy.filter(ImageFilter.GaussianBlur)
+            self.full_filter_img_resized = self.image_copy_resized.filter(ImageFilter.GaussianBlur)
 
-            self.modified_img_resized = self.image_copy_resized.filter(ImageFilter.GaussianBlur)
-            im = ImageTk.PhotoImage(self.modified_img_resized)
-            self.parent.show_image(modified=im)
+        self.intensity_scale.set(50)
+        self.intensity_scale.configure(state='normal')
+        self.apply_filter_with_intensity()
+
+    def apply_filter_with_intensity(self):
+        if self.full_filter_img is None or self.full_filter_img_resized is None:
+            return
+
+        intensity = self.intensity_scale.get()
+        self.filter_intensity = intensity
+        self.intensity_value_label.configure(text=f"{intensity}%")
+
+        if intensity == 0:
+            self.modified_img = self.image_copy
+            self.modified_img_resized = self.image_copy_resized
+        elif intensity == 100:
+            self.modified_img = self.full_filter_img
+            self.modified_img_resized = self.full_filter_img_resized
+        else:
+            alpha = intensity / 100.0
+            
+            original_img_rgb = self.image_copy.convert('RGB')
+            filtered_img_rgb = self.full_filter_img.convert('RGB')
+            
+            original_img_resized_rgb = self.image_copy_resized.convert('RGB')
+            filtered_img_resized_rgb = self.full_filter_img_resized.convert('RGB')
+            
+            self.modified_img = Image.blend(original_img_rgb, filtered_img_rgb, alpha)
+            self.modified_img_resized = Image.blend(original_img_resized_rgb, filtered_img_resized_rgb, alpha)
+
+        im = ImageTk.PhotoImage(self.modified_img_resized)
+        self.parent.show_image(modified=im)
+
+    def adjust_intensity(self, value):
+        if self.full_filter_img is not None:
+            self.apply_filter_with_intensity()
+
+    def clear_filter(self):
+        self.filter_ = None
+        self.full_filter_img = None
+        self.full_filter_img_resized = None
+        self.filter_intensity = 50
+        
+        if self.current_filter_button is not None:
+            self.current_filter_button.configure(background='#dfe6e9', relief='raised')
+            self.current_filter_button = None
+        
+        self.intensity_scale.set(50)
+        self.intensity_scale.configure(state='disabled')
+        self.intensity_value_label.configure(text="50%")
+        
+        self.modified_img = self.image_copy
+        self.modified_img_resized = self.image_copy_resized
+        
+        im = ImageTk.PhotoImage(self.image_copy_resized)
+        self.parent.show_image(modified=im)
+    
+    def on_filter_button_leave(self, button):
+        if self.current_filter_button == button:
+            button.configure(background='#74b9ff')
+        else:
+            button.configure(background='#dfe6e9')
 
     def cancel(self):
         self.grab_release()
