@@ -14,6 +14,7 @@ from ui_components import Adjustments, Filters
 from image_processor import ImageTransformation, ImageComparison, ImageResizer
 from draw_tool import DrawTool
 from crop_tool import CropTool
+from global_features import HistoryManager, ImageState, OriginalImageComparison
 
 
 class ImageEditor(tk.Tk):
@@ -71,6 +72,10 @@ class ImageEditor(tk.Tk):
         self.image_transformation = ImageTransformation()
         self.image_comparison = ImageComparison()
         self.image_resizer = ImageResizer()
+        
+        # 初始化全局功能
+        self.history_manager = HistoryManager(max_steps=10)
+        self.original_comparison = OriginalImageComparison()
         
         # 绘图和裁剪工具将在创建画布后初始化
         self.draw_tool = None
@@ -165,6 +170,9 @@ class ImageEditor(tk.Tk):
         self.image_canvas.bind('<B1-Motion>', self._on_mouse_drag)
         self.image_canvas.bind('<ButtonPress-1>', self._on_mouse_press)
         self.image_canvas.bind('<ButtonRelease-1>', self._on_mouse_release)
+        # 原图对比功能的鼠标事件绑定
+        self.image_canvas.bind('<ButtonPress-2>', self.start_comparison)  # 右键点击
+        self.image_canvas.bind('<ButtonRelease-2>', self.end_comparison)  # 右键释放
         self.image_canvas.pack(fill="both", expand=True)
         
         self.bottom_toolbar = tk.Frame(
@@ -300,6 +308,26 @@ class ImageEditor(tk.Tk):
         )
         
         # 右侧工具栏按钮
+        # 撤销和重做按钮
+        self.undo_b = self._create_toolbar_button(
+            self.right_toolbar, "Undo", self.previous_icon,
+            self.undo, state='disabled'
+        )
+        
+        self.redo_b = self._create_toolbar_button(
+            self.right_toolbar, "Redo", self.next_icon,
+            self.redo, state='disabled'
+        )
+        
+        # 原图对比按钮
+        self.compare_b = self._create_toolbar_button(
+            self.right_toolbar, "Compare", self.reset_icon,
+            self.toggle_comparison
+        )
+        
+        # 分隔线
+        tk.Frame(self.right_toolbar, width=2, background="#1a252f").pack(side="left", fill="y", padx=10)
+        
         exit_window = self._create_toolbar_button(
             self.right_toolbar, "Exit", self.power_off_icon,
             self.exit_window,
@@ -588,6 +616,9 @@ class ImageEditor(tk.Tk):
             
             self.current_resized_image_size = self.modified_img_resized.size
             
+            # 保存当前状态到历史记录
+            self._save_current_state()
+            
             im = ImageTk.PhotoImage(self.modified_img_resized)
             self.show_image(modified=im)
     
@@ -607,6 +638,9 @@ class ImageEditor(tk.Tk):
             self.image_copy_resized = self.modified_img_resized
             
             self.compare_images()
+            
+            # 保存当前状态到历史记录
+            self._save_current_state()
             
             im = ImageTk.PhotoImage(self.modified_img_resized)
             self.show_image(modified=im)
@@ -729,6 +763,133 @@ class ImageEditor(tk.Tk):
             self.save_b.configure(state="normal")
         else:
             self.save_b.configure(state='disable')
+    
+    # 全局功能相关方法
+    def _save_current_state(self):
+        """保存当前图片状态到历史记录"""
+        if self.original_image is None or self.error:
+            return
+        
+        state = ImageState(
+            image_copy=self.image_copy,
+            image_copy_resized=self.image_copy_resized,
+            modified_img=self.modified_img,
+            modified_img_resized=self.modified_img_resized,
+            original_image=self.original_image,
+            original_image_resized=self.original_image_resized,
+            mirrored=self.mirrored
+        )
+        self.history_manager.push(state)
+        
+        # 更新按钮状态
+        self._update_undo_redo_buttons()
+    
+    def _restore_state(self, state):
+        """从历史记录恢复图片状态
+        
+        Args:
+            state: ImageState对象，包含要恢复的图片状态
+        """
+        if state is None:
+            return
+        
+        # 锁定历史记录，防止恢复状态时添加新记录
+        self.history_manager.lock()
+        
+        # 恢复状态
+        self.image_copy = state.image_copy.copy() if state.image_copy else None
+        self.image_copy_resized = state.image_copy_resized.copy() if state.image_copy_resized else None
+        self.modified_img = state.modified_img.copy() if state.modified_img else None
+        self.modified_img_resized = state.modified_img_resized.copy() if state.modified_img_resized else None
+        self.original_image = state.original_image.copy() if state.original_image else None
+        self.original_image_resized = state.original_image_resized.copy() if state.original_image_resized else None
+        self.mirrored = state.mirrored
+        
+        # 更新图片大小
+        if self.image_copy_resized:
+            self.current_resized_image_size = self.image_copy_resized.size
+        if self.image_copy:
+            self.current_image_size = self.image_copy.size
+        
+        # 更新显示
+        if self.image_copy_resized:
+            im = ImageTk.PhotoImage(self.image_copy_resized)
+            self.show_image(modified=im)
+        
+        # 解锁历史记录
+        self.history_manager.unlock()
+        
+        # 更新按钮状态
+        self._update_undo_redo_buttons()
+        
+        # 比较图片，更新保存按钮状态
+        self.compare_images()
+    
+    def undo(self):
+        """撤销操作"""
+        if not self.history_manager.can_undo():
+            return
+        
+        # 如果当前是第一步，不保存当前状态
+        if self.history_manager.current_index == 0:
+            return
+        
+        # 撤销到上一个状态
+        previous_state = self.history_manager.undo()
+        self._restore_state(previous_state)
+    
+    def redo(self):
+        """重做操作"""
+        if not self.history_manager.can_redo():
+            return
+        
+        # 重做到下一个状态
+        next_state = self.history_manager.redo()
+        self._restore_state(next_state)
+    
+    def _update_undo_redo_buttons(self):
+        """更新undo/redo按钮状态"""
+        if hasattr(self, 'undo_b') and self.undo_b:
+            if self.history_manager.can_undo():
+                self.undo_b.configure(state='normal')
+            else:
+                self.undo_b.configure(state='disabled')
+        
+        if hasattr(self, 'redo_b') and self.redo_b:
+            if self.history_manager.can_redo():
+                self.redo_b.configure(state='normal')
+            else:
+                self.redo_b.configure(state='disabled')
+    
+    def clear_history(self):
+        """清空历史记录"""
+        self.history_manager.clear()
+        self._update_undo_redo_buttons()
+    
+    # 原图对比功能方法
+    def start_comparison(self, event=None):
+        """开始原图对比（鼠标按下时）"""
+        if self.original_image and not self.error:
+            self.original_comparison.show_original(self)
+    
+    def end_comparison(self, event=None):
+        """结束原图对比（鼠标释放时）"""
+        if self.original_image and not self.error:
+            self.original_comparison.show_edited(self)
+    
+    def toggle_comparison(self):
+        """切换原图对比状态"""
+        if self.original_image and not self.error:
+            self.original_comparison.toggle(self)
+            
+            # 更新按钮显示状态
+            if hasattr(self, 'compare_b') and self.compare_b:
+                if self.original_comparison.is_showing():
+                    # 可以在这里改变按钮样式，表示正在显示原图
+                    pass
+                else:
+                    # 恢复按钮样式
+                    pass
     
     def exit_window(self):
         """退出窗口"""
