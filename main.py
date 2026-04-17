@@ -12,6 +12,8 @@ from config import UIConfig, ImageConfig, SliderConfig, WindowConfig
 from utils import mouse_hover, mouse_not_hover
 from ui_components import Adjustments, Filters
 from image_processor import ImageTransformation, ImageComparison, ImageResizer
+from draw_tool import DrawTool
+from crop_tool import CropTool
 
 
 class ImageEditor(tk.Tk):
@@ -61,17 +63,6 @@ class ImageEditor(tk.Tk):
     
     def _init_ui_state(self):
         """初始化UI状态"""
-        self.draw_active = False
-        self.crop_active = False
-        self.pencil_size = SliderConfig.PENCIL_SIZE_DEFAULT
-        self.pencil_color = SliderConfig.PENCIL_COLOR_DEFAULT
-        self.lines_drawn = []
-        self.rect = None
-        self.rectangles = []
-        self.point_x = self.point_y = None
-        self.event_x = self.event_y = None
-        self.image_x_co = self.image_y_co = None
-        
         self.x = 8
         self.loading_label = None
     
@@ -80,6 +71,10 @@ class ImageEditor(tk.Tk):
         self.image_transformation = ImageTransformation()
         self.image_comparison = ImageComparison()
         self.image_resizer = ImageResizer()
+        
+        # 绘图和裁剪工具将在创建画布后初始化
+        self.draw_tool = None
+        self.crop_tool = None
     
     def _create_splash_screen(self):
         """创建启动画面"""
@@ -118,10 +113,20 @@ class ImageEditor(tk.Tk):
     
     def _create_main_window(self):
         """创建主窗口"""
-        self._create_toolbars()
-        self._create_buttons()
-        self._create_draw_toolbar()
         self._load_icons()
+        self._create_toolbars()
+        
+        # 在创建画布后初始化绘图和裁剪工具
+        self.draw_tool = DrawTool(self, self.image_canvas)
+        self.crop_tool = CropTool(self, self.image_canvas)
+        
+        self._create_buttons()
+        
+        # 为工具设置按钮和图标引用
+        self._setup_tools()
+        
+        # 创建绘图工具栏
+        self._create_draw_toolbar()
     
     def _create_toolbars(self):
         """创建工具栏"""
@@ -157,9 +162,9 @@ class ImageEditor(tk.Tk):
             highlightbackground="black", 
             background=UIConfig.CANVAS_BACKGROUND
         )
-        self.image_canvas.bind('<B1-Motion>', self.draw_crop)
-        self.image_canvas.bind('<ButtonPress-1>', self.get_mouse_pos)
-        self.image_canvas.bind('<ButtonRelease-1>', self.button_release)
+        self.image_canvas.bind('<B1-Motion>', self._on_mouse_drag)
+        self.image_canvas.bind('<ButtonPress-1>', self._on_mouse_press)
+        self.image_canvas.bind('<ButtonRelease-1>', self._on_mouse_release)
         self.image_canvas.pack(fill="both", expand=True)
         
         self.bottom_toolbar = tk.Frame(
@@ -355,86 +360,83 @@ class ImageEditor(tk.Tk):
         return button
     
     def _create_draw_toolbar(self):
-        """创建绘图工具栏"""
-        self.draw_toolbar = tk.Frame(
-            self.image_editor_window, 
-            background=UIConfig.TOP_TOOLBAR_COLOR, 
-            height=60
+        """创建绘图工具栏 - 委托给draw_tool"""
+        # 为draw_tool设置图标引用
+        self.draw_tool.set_icons(
+            self.checked_icon, 
+            self.unchecked_icon, 
+            self.color_picker_icon
         )
-        self.draw_toolbar.pack_propagate(False)
         
-        self.pencil_size_label = tk.Label(
-            self.draw_toolbar, text="Size", 
-            font=UIConfig.LABEL_FONT,
-            background=UIConfig.TOP_TOOLBAR_COLOR, 
-            foreground=UIConfig.BUTTON_TEXT_COLOR
+        # 创建绘图工具栏
+        self.draw_tool.create_draw_toolbar(self.image_editor_window, self.top_toolbar)
+    
+    def _setup_tools(self):
+        """设置工具的按钮引用"""
+        # 设置绘图工具的按钮引用
+        self.draw_tool.set_buttons(
+            self.draw_b, 
+            self.crop_b, 
+            self.adjust_b, 
+            self.filter_b
         )
-        self.pencil_size_label.pack(side="left", padx=5)
         
-        self.pencil_size_scale = tk.Scale(
-            self.draw_toolbar, 
-            from_=SliderConfig.PENCIL_SIZE_MIN, 
-            to=SliderConfig.PENCIL_SIZE_MAX, 
-            sliderrelief='flat',
-            orient="horizontal", 
-            fg=UIConfig.BUTTON_TEXT_COLOR, 
-            highlightthickness=0,
-            command=self.change_pencil_size, 
-            cursor="hand2",
-            background=UIConfig.TOP_TOOLBAR_COLOR,
-            troughcolor='#73B5FA', 
-            activebackground='#1065BF'
+        # 设置裁剪工具的按钮引用
+        self.crop_tool.set_buttons(
+            self.crop_b, 
+            self.crop_save, 
+            self.draw_b, 
+            self.adjust_b, 
+            self.filter_b
         )
-        self.pencil_size_scale.pack(side="left", padx=5)
         
-        self.color_chooser_button = tk.Button(
-            self.draw_toolbar, 
-            image=self.color_picker_icon, 
-            text="Color",
-            font=UIConfig.LABEL_FONT, 
-            cursor="hand2", 
-            background=UIConfig.BUTTON_NORMAL_COLOR,
-            foreground=UIConfig.BUTTON_TEXT_COLOR, 
-            bd=2, 
-            command=self.choose_color,
-            compound="left", 
-            padx=10, pady=5, 
-            activebackground=UIConfig.BUTTON_HOVER_COLOR,
-            relief="raised"
+        # 设置裁剪工具的图标引用
+        self.crop_tool.set_icons(
+            self.checked_icon, 
+            self.unchecked_icon, 
+            self.save_icon
         )
-        self.color_chooser_button.bind("<Enter>", lambda e: mouse_hover(self.color_chooser_button, color=UIConfig.BUTTON_HOVER_COLOR))
-        self.color_chooser_button.bind("<Leave>", lambda e: mouse_not_hover(self.color_chooser_button, color=UIConfig.BUTTON_NORMAL_COLOR))
-        self.color_chooser_button.pack(side="left", padx=10)
-        
-        tk.Frame(self.draw_toolbar, width=2, background="#1a252f").pack(side="left", fill="y", padx=10)
-        
-        self.draw_cancel = tk.Button(
-            self.draw_toolbar, text="Cancel",
-            font="Arial 12 bold", cursor="hand2", 
-            background="white", foreground="#c0392b", 
-            bd=3, command=self.cancel_draw,
-            padx=20, pady=8, 
-            activebackground="#fadbd8", 
-            relief="raised",
-            highlightbackground="#c0392b"
+    
+    def _update_tools_image_info(self):
+        """更新工具的图像信息"""
+        # 更新绘图工具的图像信息
+        self.draw_tool.update_image_info(
+            self.image_before_draw,
+            self.current_image_size,
+            self.current_resized_image_size,
+            self.image_x_co,
+            self.image_y_co
         )
-        self.draw_cancel.bind("<Enter>", lambda e: mouse_hover(self.draw_cancel, color="#fadbd8"))
-        self.draw_cancel.bind("<Leave>", lambda e: mouse_not_hover(self.draw_cancel, color="white"))
-        self.draw_cancel.pack(side="left", padx=5)
         
-        self.draw_save = tk.Button(
-            self.draw_toolbar, text="Apply",
-            font="Arial 12 bold", cursor="hand2", 
-            background="white", foreground="#2980b9", 
-            bd=3, command=self.image_after_draw,
-            padx=20, pady=8, 
-            activebackground="#d4e6f1", 
-            relief="raised",
-            highlightbackground="#2980b9"
+        # 更新裁剪工具的图像信息
+        self.crop_tool.update_image_info(
+            self.current_image_size,
+            self.current_resized_image_size,
+            self.image_x_co,
+            self.image_y_co
         )
-        self.draw_save.bind("<Enter>", lambda e: mouse_hover(self.draw_save, color="#d4e6f1"))
-        self.draw_save.bind("<Leave>", lambda e: mouse_not_hover(self.draw_save, color="white"))
-        self.draw_save.pack(side="left", padx=5)
+    
+    # 鼠标事件处理
+    def _on_mouse_press(self, event):
+        """鼠标按下事件"""
+        # 委托给裁剪工具
+        self.crop_tool.start_crop(event)
+        
+        # 委托给绘图工具
+        self.draw_tool.set_mouse_pos(event.x, event.y)
+    
+    def _on_mouse_drag(self, event):
+        """鼠标拖动事件"""
+        # 委托给裁剪工具
+        self.crop_tool.draw_crop_rect(event)
+        
+        # 委托给绘图工具
+        self.draw_tool.draw(event)
+    
+    def _on_mouse_release(self, event):
+        """鼠标释放事件"""
+        # 委托给裁剪工具
+        self.crop_tool.end_crop(event)
     
     # 以下是原有方法的重构
     def show_splash_screen(self):
@@ -453,16 +455,6 @@ class ImageEditor(tk.Tk):
             
             self.image_editor_window.pack(fill="both", expand=True)
             self.wm_attributes('-fullscreen', True)
-    
-    def change_pencil_size(self, size):
-        """改变铅笔大小"""
-        self.pencil_size = int(size)
-    
-    def choose_color(self):
-        """选择颜色"""
-        color = colorchooser.askcolor(initialcolor=SliderConfig.PENCIL_COLOR_DEFAULT)
-        if color[0]:
-            self.pencil_color = color[1]
     
     def open_image(self):
         """打开图像"""
@@ -547,6 +539,9 @@ class ImageEditor(tk.Tk):
         self.image_y_co = (canvas_height / 2) - image_height / 2
         self.image_canvas.image = im
         
+        # 更新工具的图像信息
+        self._update_tools_image_info()
+        
         if image_height < canvas_height:
             self.image_canvas.create_image(self.image_x_co, self.image_y_co, image=im, anchor="nw")
         else:
@@ -616,231 +611,40 @@ class ImageEditor(tk.Tk):
             im = ImageTk.PhotoImage(self.modified_img_resized)
             self.show_image(modified=im)
     
-    def get_mouse_pos(self, event):
-        """获取鼠标位置"""
-        if not self.draw_active and self.crop_active:
-            if self.rect:
-                self.rectangles = []
-                self.image_canvas.delete(self.rect)
-            
-            self.rect = self.image_canvas.create_rectangle(0, 0, 0, 0, outline="black", width=3)
-        
-        self.point_x, self.point_y = event.x, event.y
-    
-    def button_release(self, event):
-        """鼠标释放事件"""
-        if self.crop_active:
-            self.crop_save.pack(side="left", padx=10, in_=self.center_toolbar)
-    
+    # 委托给工具类的方法
     def activate_draw(self):
-        """激活绘图模式"""
+        """激活绘图模式 - 委托给draw_tool"""
         if self.original_image and not self.error:
-            if not self.draw_active:
-                
-                self.image_before_draw = Image.new('RGB', size=self.current_image_size)
-                self.image_before_draw.paste(self.image_copy, (0, 0))
-                
-                self.image_canvas.configure(cursor='pencil')
-                self.draw_b.configure(image=self.checked_icon)
-                
-                self.draw_toolbar.pack(after=self.top_toolbar, fill="x")
-                
-                self.crop_b.configure(state="disabled")
-                self.adjust_b.configure(state="disabled")
-                self.filter_b.configure(state="disabled")
-                
-                print("draw activated..")
-                self.draw_active = True
-            else:
-                if self.lines_drawn:
-                    for line in self.lines_drawn:
-                        self.image_canvas.delete(line)
-                    self.lines_drawn = []
-                    self.image_before_draw = None
-                    self.image_before_draw = self.image_copy
-                
-                self.image_canvas.configure(cursor='arrow')
-                self.draw_b.configure(image=self.unchecked_icon)
-                print("draw deactivated..")
-                self.draw_active = False
-                
-                self.draw_toolbar.pack_forget()
-                
-                self.crop_b.configure(state="normal")
-                self.adjust_b.configure(state="normal")
-                self.filter_b.configure(state="normal")
+            # 确保图像信息已更新
+            self._update_tools_image_info()
+            self.draw_tool.activate_draw()
     
     def activate_crop(self):
-        """激活裁剪模式"""
+        """激活裁剪模式 - 委托给crop_tool"""
         if self.original_image and not self.error:
-            
-            if self.draw_active:
-                self.activate_draw()
-            
-            if not self.crop_active:
-                self.crop_b.configure(image=self.checked_icon)
-                self.image_canvas.configure(cursor='plus')
-                self.crop_active = True
-                
-                self.draw_b.configure(state="disabled")
-                self.adjust_b.configure(state="disabled")
-                self.filter_b.configure(state="disabled")
-            
-            else:
-                self.image_canvas.configure(cursor='arrow')
-                self.crop_b.configure(image=self.unchecked_icon)
-                self.crop_save.pack_forget()
-                if self.rect:
-                    self.image_canvas.delete(self.rect)
-                
-                self.crop_active = False
-                
-                self.draw_b.configure(state="normal")
-                self.adjust_b.configure(state="normal")
-                self.filter_b.configure(state="normal")
-    
-    def draw_crop(self, event):
-        """绘制裁剪区域或绘图"""
-        if self.crop_active:
-            if not self.rectangles:
-                self.rectangles.append(self.rect)
-            
-            image_width, image_height = self.current_resized_image_size[0], self.current_resized_image_size[1]
-            x_co_1 = self.image_x_co
-            x_co_2 = self.image_x_co + image_width
-            y_co_1 = self.image_y_co
-            y_co_2 = self.image_y_co + image_height
-            
-            if x_co_2 > event.x > x_co_1 and y_co_1 + 2 < event.y < y_co_2:
-                self.image_canvas.coords(self.rect, self.point_x, self.point_y, event.x, event.y)
-                
-                self.event_x, self.event_y = event.x, event.y
-        
-        elif self.draw_active:
-            image_width, image_height = self.current_resized_image_size[0], self.current_resized_image_size[1]
-            x_co_1 = self.image_x_co
-            x_co_2 = self.image_x_co + image_width
-            y_co_1 = self.image_y_co
-            y_co_2 = self.image_y_co + image_height
-            
-            if x_co_2 > self.point_x > x_co_1 and y_co_1 < self.point_y < y_co_2:
-                if x_co_2 > event.x > x_co_1 and y_co_1 < event.y < y_co_2:
-                    lines = self.image_canvas.create_line(
-                        self.point_x, self.point_y, event.x, event.y,
-                        fill=self.pencil_color, width=self.pencil_size
-                    )
-                    
-                    x_co_1, y_co_1, x_co_2, y_co2 = (
-                        ((self.point_x - self.image_x_co) * self.current_image_size[0])/self.current_resized_image_size[0], 
-                        ((self.point_y - self.image_y_co)*self.current_image_size[1])/self.current_resized_image_size[1], 
-                        ((event.x - self.image_x_co)*self.current_image_size[0])/self.current_resized_image_size[0], 
-                        ((event.y - self.image_y_co)*self.current_image_size[1])/self.current_resized_image_size[1]
-                    )
-                    
-                    img = ImageDraw.Draw(self.image_before_draw)
-                    img.line(
-                        [(x_co_1, y_co_1), (x_co_2, y_co2)], 
-                        fill=self.pencil_color, 
-                        width=self.pencil_size + 1
-                    )
-                    
-                    self.lines_drawn.append(lines)
-                    self.point_x, self.point_y = event.x, event.y
+            # 确保图像信息已更新
+            self._update_tools_image_info()
+            self.crop_tool.activate_crop()
     
     def crop_image(self):
-        """裁剪图像"""
-        if self.rectangles:
-            x_co_1, y_co_1, x_co_2, y_co2 = (
-                ((self.point_x - self.image_x_co) * self.current_image_size[0])/self.current_resized_image_size[0], 
-                ((self.point_y - self.image_y_co) * self.current_image_size[1]) / self.current_resized_image_size[1], 
-                ((self.event_x - self.image_x_co) * self.current_image_size[0]) / self.current_resized_image_size[0], 
-                ((self.event_y - self.image_y_co) * self.current_image_size[1]) / self.current_resized_image_size[1]
-            )
-            
-            self.image_copy = self.image_transformation.crop(
-                self.image_copy, (int(x_co_1), int(y_co_1), int(x_co_2), int(y_co2))
-            )
-            self.image_copy_resized = self.image_transformation.crop(
-                self.image_copy_resized, (
-                    int(self.point_x - self.image_x_co),
-                    int(self.point_y - self.image_y_co),
-                    int(self.event_x - self.image_x_co),
-                    int(self.event_y - self.image_y_co)
-                )
-            )
-            
-            self.current_image_size = self.image_copy.size
-            self.current_resized_image_size = self.image_copy_resized.size
-            
-            self.image_canvas.delete(self.rect)
-            self.rect = None
-            self.rectangles = []
-            
-            self.crop_save.pack_forget()
-            
-            im = ImageTk.PhotoImage(self.image_copy_resized)
-            self.show_image(modified=im)
-            
-            self.save_b.configure(state="normal")
-            
-            self.crop_b.configure(image=self.unchecked_icon)
-            self.image_canvas.configure(cursor='arrow')
-            self.crop_active = False
-            
-            self.draw_b.configure(state="normal")
-            self.adjust_b.configure(state="normal")
-            self.filter_b.configure(state="normal")
-        else:
-            messagebox.showinfo(title="Can't crop !", message="Please select the portion of the image,"
-                                                              " you want to crop")
+        """裁剪图像 - 委托给crop_tool"""
+        self.crop_tool.crop_image()
     
     def image_after_draw(self):
-        """绘图后应用"""
-        if self.lines_drawn:
-            self.image_copy = self.image_before_draw.copy()
-            
-            self.image_copy_resized = self.image_copy.resize(
-                self.current_resized_image_size, Image.Resampling.LANCZOS
-            )
-            
-            for line in self.lines_drawn:
-                self.image_canvas.delete(line)
-            self.lines_drawn = []
-            
-            self.draw_toolbar.pack_forget()
-            
-            self.image_canvas.configure(cursor='arrow')
-            self.draw_b.configure(image=self.unchecked_icon)
-            self.draw_active = False
-            
-            self.crop_b.configure(state="normal")
-            self.adjust_b.configure(state="normal")
-            self.filter_b.configure(state="normal")
-            
-            im = ImageTk.PhotoImage(self.image_copy_resized)
-            self.show_image(modified=im)
-            
-            self.save_b.configure(state="normal")
-        else:
-            messagebox.showinfo(title='Cannot apply!', message='You have not drawn anything on the image.')
+        """绘图后应用 - 委托给draw_tool"""
+        self.draw_tool.image_after_draw()
     
     def cancel_draw(self):
-        """取消绘图"""
-        if self.lines_drawn:
-            for line in self.lines_drawn:
-                self.image_canvas.delete(line)
-            self.lines_drawn = []
-            self.image_before_draw = None
-        
-        self.draw_toolbar.pack_forget()
-        
-        self.image_canvas.configure(cursor='arrow')
-        self.draw_b.configure(image=self.unchecked_icon)
-        self.draw_active = False
-        
-        self.crop_b.configure(state="normal")
-        self.adjust_b.configure(state="normal")
-        self.filter_b.configure(state="normal")
+        """取消绘图 - 委托给draw_tool"""
+        self.draw_tool.cancel_draw()
+    
+    def change_pencil_size(self, size):
+        """改变铅笔大小 - 委托给draw_tool"""
+        self.draw_tool.change_pencil_size(size)
+    
+    def choose_color(self):
+        """选择颜色 - 委托给draw_tool"""
+        self.draw_tool.choose_color()
     
     def save(self):
         """保存图像"""
@@ -848,31 +652,14 @@ class ImageEditor(tk.Tk):
         
         if image_path_object:
             image_path = image_path_object.name
-            if self.draw_active:
-                if self.lines_drawn:
-                    self.image_copy = self.image_before_draw.copy()
-                    self.image_copy_resized = self.image_copy.resize(
-                        self.current_resized_image_size, Image.Resampling.LANCZOS
-                    )
-                
-                for line in self.lines_drawn:
-                    self.image_canvas.delete(line)
-                self.lines_drawn = []
-                
-                self.draw_toolbar.pack_forget()
-                
-                self.image_canvas.configure(cursor='arrow')
-                self.draw_b.configure(image=self.unchecked_icon)
-                self.draw_active = False
-                
-                self.crop_b.configure(state="normal")
-                self.adjust_b.configure(state="normal")
-                self.filter_b.configure(state="normal")
             
-            if self.crop_active:
-                self.image_canvas.delete(self.rect)
-                
-                self.activate_crop()
+            # 清理绘图状态
+            if self.draw_tool and self.draw_tool.draw_active:
+                self.draw_tool.cleanup()
+            
+            # 清理裁剪状态
+            if self.crop_tool and self.crop_tool.crop_active:
+                self.crop_tool.cleanup()
             
             self.image_copy.save(image_path)
             self.image_paths.insert(self.current_index + 1, image_path)
@@ -885,11 +672,10 @@ class ImageEditor(tk.Tk):
     def reset(self):
         """重置图像"""
         if self.original_image and not self.error:
-            if self.draw_active:
-                for line in self.lines_drawn:
-                    self.image_canvas.delete(line)
-                    self.lines_drawn = []
-                self.image_before_draw = self.image_copy
+            if self.draw_tool and self.draw_tool.draw_active:
+                self.draw_tool.reset()
+            elif self.crop_tool and self.crop_tool.crop_active:
+                self.crop_tool.reset()
             else:
                 current_original_image = self.image_paths[self.current_index]
                 self.show_image(image=current_original_image)
