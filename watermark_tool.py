@@ -58,15 +58,15 @@ class WatermarkTool:
         self.redo_b = None
         self.open_image_button = None
         self.delete_b = None
-        self.previous_b = None
-        self.next_b = None
+        self.rotate_b = None
+        self.flip_b = None
         
         self.checked_icon = None
         self.unchecked_icon = None
         self.color_picker_icon = None
     
     def set_buttons(self, watermark_b, crop_b, draw_b, adjust_b, filter_b, background_b,
-                     reset_b, undo_b, redo_b, open_image_button, delete_b):
+                     reset_b, undo_b, redo_b, open_image_button, delete_b, rotate_b, flip_b):
         """设置相关按钮引用"""
         self.watermark_b = watermark_b
         self.crop_b = crop_b
@@ -79,6 +79,8 @@ class WatermarkTool:
         self.redo_b = redo_b
         self.open_image_button = open_image_button
         self.delete_b = delete_b
+        self.rotate_b = rotate_b
+        self.flip_b = flip_b
     
     def set_icons(self, checked_icon, unchecked_icon, color_picker_icon):
         """设置图标引用"""
@@ -236,6 +238,10 @@ class WatermarkTool:
             self.open_image_button.configure(state="disabled")
         if self.delete_b:
             self.delete_b.configure(state="disabled")
+        if self.rotate_b:
+            self.rotate_b.configure(state="disabled")
+        if self.flip_b:
+            self.flip_b.configure(state="disabled")
     
     def _enable_other_buttons(self):
         """启用其他功能按钮"""
@@ -255,6 +261,10 @@ class WatermarkTool:
             self.open_image_button.configure(state="normal")
         if self.delete_b:
             self.delete_b.configure(state="normal")
+        if self.rotate_b:
+            self.rotate_b.configure(state="normal")
+        if self.flip_b:
+            self.flip_b.configure(state="normal")
         
         if self.parent and hasattr(self.parent, '_update_undo_redo_buttons'):
             self.parent._update_undo_redo_buttons()
@@ -351,17 +361,21 @@ class WatermarkTool:
         self.dragging = False
     
     def _get_system_font(self, size):
-        """获取系统字体"""
+        """获取系统字体，优先支持中文"""
         system = platform.system()
         if system == 'Windows':
             font_paths = [
-                'C:/Windows/Fonts/arial.ttf',
-                'C:/Windows/Fonts/segoeui.ttf',
                 'C:/Windows/Fonts/msyh.ttc',
                 'C:/Windows/Fonts/simhei.ttf',
+                'C:/Windows/Fonts/simsun.ttc',
+                'C:/Windows/Fonts/arial.ttf',
+                'C:/Windows/Fonts/segoeui.ttf',
             ]
         elif system == 'Darwin':
             font_paths = [
+                '/System/Library/Fonts/PingFang.ttc',
+                '/System/Library/Fonts/STHeiti Light.ttc',
+                '/System/Library/Fonts/Supplemental/Arial Unicode.ttf',
                 '/Library/Fonts/Arial.ttf',
                 '/System/Library/Fonts/Helvetica.ttc',
                 '/Library/Fonts/SF-Pro.ttf',
@@ -370,6 +384,9 @@ class WatermarkTool:
             ]
         else:
             font_paths = [
+                '/usr/share/fonts/truetype/wqy/wqy-microhei.ttc',
+                '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf',
+                '/usr/share/fonts/truetype/unifont/unifont.ttf',
                 '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
                 '/usr/share/fonts/TTF/arial.ttf',
                 '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',

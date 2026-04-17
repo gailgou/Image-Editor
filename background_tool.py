@@ -49,13 +49,15 @@ class BackgroundTool:
         self.redo_b = None
         self.open_image_button = None
         self.delete_b = None
+        self.rotate_b = None
+        self.flip_b = None
         
         self.checked_icon = None
         self.unchecked_icon = None
         self.color_picker_icon = None
     
     def set_buttons(self, background_b, crop_b, draw_b, adjust_b, filter_b, watermark_b,
-                     reset_b, undo_b, redo_b, open_image_button, delete_b):
+                     reset_b, undo_b, redo_b, open_image_button, delete_b, rotate_b, flip_b):
         """设置相关按钮引用"""
         self.background_b = background_b
         self.crop_b = crop_b
@@ -68,6 +70,8 @@ class BackgroundTool:
         self.redo_b = redo_b
         self.open_image_button = open_image_button
         self.delete_b = delete_b
+        self.rotate_b = rotate_b
+        self.flip_b = flip_b
     
     def set_icons(self, checked_icon, unchecked_icon, color_picker_icon):
         """设置图标引用"""
@@ -219,6 +223,10 @@ class BackgroundTool:
             self.open_image_button.configure(state="disabled")
         if self.delete_b:
             self.delete_b.configure(state="disabled")
+        if self.rotate_b:
+            self.rotate_b.configure(state="disabled")
+        if self.flip_b:
+            self.flip_b.configure(state="disabled")
     
     def _enable_other_buttons(self):
         """启用其他功能按钮"""
@@ -238,6 +246,10 @@ class BackgroundTool:
             self.open_image_button.configure(state="normal")
         if self.delete_b:
             self.delete_b.configure(state="normal")
+        if self.rotate_b:
+            self.rotate_b.configure(state="normal")
+        if self.flip_b:
+            self.flip_b.configure(state="normal")
         
         if self.parent and hasattr(self.parent, '_update_undo_redo_buttons'):
             self.parent._update_undo_redo_buttons()

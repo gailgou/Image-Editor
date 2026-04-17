@@ -315,12 +315,12 @@ class ImageEditor(tk.Tk):
         tk.Frame(self.center_toolbar, width=2, background="#1a252f").pack(side="left", fill="y", padx=10)
         
         # 旋转和翻转按钮
-        rotate_b = self._create_toolbar_button(
+        self.rotate_b = self._create_toolbar_button(
             self.center_toolbar, "Rotate", self.rotate_icon,
             self.rotate
         )
         
-        flip_b = self._create_toolbar_button(
+        self.flip_b = self._create_toolbar_button(
             self.center_toolbar, "Flip", self.flip_icon,
             self.mirror
         )
@@ -471,7 +471,9 @@ class ImageEditor(tk.Tk):
             self.undo_b,
             self.redo_b,
             self.open_image_button,
-            self.delete_b
+            self.delete_b,
+            self.rotate_b,
+            self.flip_b
         )
         
         self.background_tool.set_buttons(
@@ -485,7 +487,9 @@ class ImageEditor(tk.Tk):
             self.undo_b,
             self.redo_b,
             self.open_image_button,
-            self.delete_b
+            self.delete_b,
+            self.rotate_b,
+            self.flip_b
         )
         
         self.crop_tool.set_icons(
