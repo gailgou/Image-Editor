@@ -44,12 +44,18 @@ class BackgroundTool:
         self.adjust_b = None
         self.filter_b = None
         self.watermark_b = None
+        self.reset_b = None
+        self.undo_b = None
+        self.redo_b = None
+        self.open_image_button = None
+        self.delete_b = None
         
         self.checked_icon = None
         self.unchecked_icon = None
         self.color_picker_icon = None
     
-    def set_buttons(self, background_b, crop_b, draw_b, adjust_b, filter_b, watermark_b):
+    def set_buttons(self, background_b, crop_b, draw_b, adjust_b, filter_b, watermark_b,
+                     reset_b, undo_b, redo_b, open_image_button, delete_b):
         """设置相关按钮引用"""
         self.background_b = background_b
         self.crop_b = crop_b
@@ -57,6 +63,11 @@ class BackgroundTool:
         self.adjust_b = adjust_b
         self.filter_b = filter_b
         self.watermark_b = watermark_b
+        self.reset_b = reset_b
+        self.undo_b = undo_b
+        self.redo_b = redo_b
+        self.open_image_button = open_image_button
+        self.delete_b = delete_b
     
     def set_icons(self, checked_icon, unchecked_icon, color_picker_icon):
         """设置图标引用"""
@@ -111,7 +122,7 @@ class BackgroundTool:
             rb.pack(side="left", padx=5)
             self.ratio_buttons[ratio_name] = rb
         
-        bottom_row = tk.Frame(self.background_toolbar, background=UIConfig.TOP_TOOLBAR_COLOR)
+        bottom_row = tk.Frame(self.background_toolbar, background=UIConfig.TOOLBAR_COLOR)
         bottom_row.pack(fill="x", padx=5, pady=5)
         
         self.color_chooser_button = tk.Button(
@@ -185,6 +196,51 @@ class BackgroundTool:
             self.background_color = color[1]
             self.color_preview.configure(background=self.background_color)
             self._update_preview()
+    
+    def _disable_other_buttons(self):
+        """禁用其他功能按钮"""
+        if self.crop_b:
+            self.crop_b.configure(state="disabled")
+        if self.draw_b:
+            self.draw_b.configure(state="disabled")
+        if self.adjust_b:
+            self.adjust_b.configure(state="disabled")
+        if self.filter_b:
+            self.filter_b.configure(state="disabled")
+        if self.watermark_b:
+            self.watermark_b.configure(state="disabled")
+        if self.reset_b:
+            self.reset_b.configure(state="disabled")
+        if self.undo_b:
+            self.undo_b.configure(state="disabled")
+        if self.redo_b:
+            self.redo_b.configure(state="disabled")
+        if self.open_image_button:
+            self.open_image_button.configure(state="disabled")
+        if self.delete_b:
+            self.delete_b.configure(state="disabled")
+    
+    def _enable_other_buttons(self):
+        """启用其他功能按钮"""
+        if self.crop_b:
+            self.crop_b.configure(state="normal")
+        if self.draw_b:
+            self.draw_b.configure(state="normal")
+        if self.adjust_b:
+            self.adjust_b.configure(state="normal")
+        if self.filter_b:
+            self.filter_b.configure(state="normal")
+        if self.watermark_b:
+            self.watermark_b.configure(state="normal")
+        if self.reset_b:
+            self.reset_b.configure(state="normal")
+        if self.open_image_button:
+            self.open_image_button.configure(state="normal")
+        if self.delete_b:
+            self.delete_b.configure(state="normal")
+        
+        if self.parent and hasattr(self.parent, '_update_undo_redo_buttons'):
+            self.parent._update_undo_redo_buttons()
     
     def _get_ratio_size(self, ratio_name):
         """获取比例对应的尺寸"""
@@ -306,19 +362,14 @@ class BackgroundTool:
     def activate_background(self):
         """激活背景模式"""
         if not self.background_active:
-            self.image_before_background = Image.new('RGB', size=self.current_image_size)
-            self.image_before_background.paste(self.parent.image_copy, (0, 0))
+            self.image_before_background = self.parent.image_copy.copy()
             
             self.image_canvas.configure(cursor='arrow')
             self.background_b.configure(image=self.checked_icon)
             
             self.background_toolbar.pack(after=self.parent.top_toolbar, fill="x")
             
-            self.crop_b.configure(state="disabled")
-            self.draw_b.configure(state="disabled")
-            self.adjust_b.configure(state="disabled")
-            self.filter_b.configure(state="disabled")
-            self.watermark_b.configure(state="disabled")
+            self._disable_other_buttons()
             
             print("background activated..")
             self.background_active = True
@@ -336,11 +387,7 @@ class BackgroundTool:
         
         self.background_toolbar.pack_forget()
         
-        self.crop_b.configure(state="normal")
-        self.draw_b.configure(state="normal")
-        self.adjust_b.configure(state="normal")
-        self.filter_b.configure(state="normal")
-        self.watermark_b.configure(state="normal")
+        self._enable_other_buttons()
         
         self.preview_image = None
     

@@ -465,7 +465,13 @@ class ImageEditor(tk.Tk):
             self.crop_b, 
             self.draw_b, 
             self.adjust_b, 
-            self.filter_b
+            self.filter_b,
+            self.background_b,
+            self.reset_b,
+            self.undo_b,
+            self.redo_b,
+            self.open_image_button,
+            self.delete_b
         )
         
         self.background_tool.set_buttons(
@@ -474,7 +480,12 @@ class ImageEditor(tk.Tk):
             self.draw_b, 
             self.adjust_b, 
             self.filter_b,
-            self.watermark_b
+            self.watermark_b,
+            self.reset_b,
+            self.undo_b,
+            self.redo_b,
+            self.open_image_button,
+            self.delete_b
         )
         
         self.crop_tool.set_icons(

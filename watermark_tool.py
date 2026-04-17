@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import colorchooser, messagebox, simpledialog
+from tkinter import colorchooser, messagebox
 from PIL import ImageDraw, Image, ImageTk, ImageFont
 from config import UIConfig, SliderConfig
 from utils import mouse_hover, mouse_not_hover
@@ -52,18 +52,33 @@ class WatermarkTool:
         self.draw_b = None
         self.adjust_b = None
         self.filter_b = None
+        self.background_b = None
+        self.reset_b = None
+        self.undo_b = None
+        self.redo_b = None
+        self.open_image_button = None
+        self.delete_b = None
+        self.previous_b = None
+        self.next_b = None
         
         self.checked_icon = None
         self.unchecked_icon = None
         self.color_picker_icon = None
     
-    def set_buttons(self, watermark_b, crop_b, draw_b, adjust_b, filter_b):
+    def set_buttons(self, watermark_b, crop_b, draw_b, adjust_b, filter_b, background_b,
+                     reset_b, undo_b, redo_b, open_image_button, delete_b):
         """设置相关按钮引用"""
         self.watermark_b = watermark_b
         self.crop_b = crop_b
         self.draw_b = draw_b
         self.adjust_b = adjust_b
         self.filter_b = filter_b
+        self.background_b = background_b
+        self.reset_b = reset_b
+        self.undo_b = undo_b
+        self.redo_b = redo_b
+        self.open_image_button = open_image_button
+        self.delete_b = delete_b
     
     def set_icons(self, checked_icon, unchecked_icon, color_picker_icon):
         """设置图标引用"""
@@ -199,11 +214,55 @@ class WatermarkTool:
             self.watermark_color = color[1]
             self._update_watermark_display()
     
+    def _disable_other_buttons(self):
+        """禁用其他功能按钮"""
+        if self.crop_b:
+            self.crop_b.configure(state="disabled")
+        if self.draw_b:
+            self.draw_b.configure(state="disabled")
+        if self.adjust_b:
+            self.adjust_b.configure(state="disabled")
+        if self.filter_b:
+            self.filter_b.configure(state="disabled")
+        if self.background_b:
+            self.background_b.configure(state="disabled")
+        if self.reset_b:
+            self.reset_b.configure(state="disabled")
+        if self.undo_b:
+            self.undo_b.configure(state="disabled")
+        if self.redo_b:
+            self.redo_b.configure(state="disabled")
+        if self.open_image_button:
+            self.open_image_button.configure(state="disabled")
+        if self.delete_b:
+            self.delete_b.configure(state="disabled")
+    
+    def _enable_other_buttons(self):
+        """启用其他功能按钮"""
+        if self.crop_b:
+            self.crop_b.configure(state="normal")
+        if self.draw_b:
+            self.draw_b.configure(state="normal")
+        if self.adjust_b:
+            self.adjust_b.configure(state="normal")
+        if self.filter_b:
+            self.filter_b.configure(state="normal")
+        if self.background_b:
+            self.background_b.configure(state="normal")
+        if self.reset_b:
+            self.reset_b.configure(state="normal")
+        if self.open_image_button:
+            self.open_image_button.configure(state="normal")
+        if self.delete_b:
+            self.delete_b.configure(state="normal")
+        
+        if self.parent and hasattr(self.parent, '_update_undo_redo_buttons'):
+            self.parent._update_undo_redo_buttons()
+    
     def activate_watermark(self):
         """激活水印模式"""
         if not self.watermark_active:
-            self.image_before_watermark = Image.new('RGB', size=self.current_image_size)
-            self.image_before_watermark.paste(self.parent.image_copy, (0, 0))
+            self.image_before_watermark = self.parent.image_copy.copy()
             
             if self.current_resized_image_size and self.image_x_co is not None:
                 self.watermark_x = self.image_x_co + self.current_resized_image_size[0] // 2
@@ -214,10 +273,7 @@ class WatermarkTool:
             
             self.watermark_toolbar.pack(after=self.parent.top_toolbar, fill="x")
             
-            self.crop_b.configure(state="disabled")
-            self.draw_b.configure(state="disabled")
-            self.adjust_b.configure(state="disabled")
-            self.filter_b.configure(state="disabled")
+            self._disable_other_buttons()
             
             self.image_canvas.bind('<Button-1>', self._on_watermark_click)
             self.image_canvas.bind('<B1-Motion>', self._on_watermark_drag)
@@ -243,10 +299,7 @@ class WatermarkTool:
         
         self.watermark_toolbar.pack_forget()
         
-        self.crop_b.configure(state="normal")
-        self.draw_b.configure(state="normal")
-        self.adjust_b.configure(state="normal")
-        self.filter_b.configure(state="normal")
+        self._enable_other_buttons()
         
         self.image_canvas.unbind('<Button-1>')
         self.image_canvas.unbind('<B1-Motion>')
@@ -305,15 +358,15 @@ class WatermarkTool:
                 'C:/Windows/Fonts/arial.ttf',
                 'C:/Windows/Fonts/segoeui.ttf',
                 'C:/Windows/Fonts/msyh.ttc',
+                'C:/Windows/Fonts/simhei.ttf',
             ]
         elif system == 'Darwin':
             font_paths = [
                 '/Library/Fonts/Arial.ttf',
-                '/Library/Fonts/Helvetica.ttc',
                 '/System/Library/Fonts/Helvetica.ttc',
-                '/System/Library/Fonts/Arial.ttf',
                 '/Library/Fonts/SF-Pro.ttf',
                 '/System/Library/Fonts/SFNS.ttf',
+                '/Library/Fonts/HelveticaNeue.ttc',
             ]
         else:
             font_paths = [
@@ -329,12 +382,16 @@ class WatermarkTool:
                 continue
         
         try:
-            return ImageFont.load_default(size)
+            return ImageFont.load_default()
         except:
-            try:
-                return ImageFont.load_default()
-            except:
-                return None
+            return None
+    
+    def _hex_to_rgb(self, hex_color):
+        """将十六进制颜色转换为RGB"""
+        hex_color = hex_color.lstrip('#')
+        if len(hex_color) == 3:
+            hex_color = ''.join(c * 2 for c in hex_color)
+        return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
     
     def apply_watermark(self):
         """应用水印"""
@@ -348,29 +405,31 @@ class WatermarkTool:
         
         img_with_watermark = self.image_before_watermark.copy()
         
-        if img_with_watermark.mode != 'RGBA':
-            img_with_watermark = img_with_watermark.convert('RGBA')
+        original_mode = img_with_watermark.mode
+        if original_mode not in ['RGB', 'RGBA']:
+            img_with_watermark = img_with_watermark.convert('RGB')
         
         draw = ImageDraw.Draw(img_with_watermark)
         
         font = self._get_system_font(self.font_size)
         
-        if font:
-            left, top, right, bottom = draw.textbbox((0, 0), self.watermark_text, font=font)
-            text_width = right - left
-            text_height = bottom - top
-            
-            draw_x = orig_x - text_width / 2
-            draw_y = orig_y - text_height / 2
-            
-            draw.text((draw_x, draw_y), self.watermark_text, 
-                     fill=self.watermark_color, font=font)
-        else:
-            draw.text((orig_x, orig_y), self.watermark_text, 
-                     fill=self.watermark_color)
+        text_color = self._hex_to_rgb(self.watermark_color)
         
-        if img_with_watermark.mode == 'RGBA':
-            img_with_watermark = img_with_watermark.convert('RGB')
+        if font:
+            try:
+                left, top, right, bottom = draw.textbbox((orig_x, orig_y), self.watermark_text, font=font, anchor='mm')
+                text_width = right - left
+                text_height = bottom - top
+                
+                draw_x = orig_x - text_width / 2
+                draw_y = orig_y - text_height / 2
+                
+                draw.text((draw_x, draw_y), self.watermark_text, fill=text_color, font=font)
+            except Exception as e:
+                print(f"Error drawing text with font: {e}")
+                draw.text((orig_x, orig_y), self.watermark_text, fill=text_color, anchor='mm')
+        else:
+            draw.text((orig_x, orig_y), self.watermark_text, fill=text_color, anchor='mm')
         
         self.parent.image_copy = img_with_watermark
         
