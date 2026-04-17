@@ -1156,7 +1156,7 @@ class Filters(tk.Toplevel):
                                          orient="horizontal", highlightthickness=1, 
                                          background=background_color1, fg=text_color,
                                          troughcolor='#dfe6e9', activebackground='#74b9ff', 
-                                         length=280, bd=2, state='disabled')
+                                         length=280, bd=2, state='disabled', showvalue=False)
         self.intensity_scale.set(50)
         self.intensity_scale.pack(fill="x", padx=5, pady=5)
 
@@ -1164,12 +1164,12 @@ class Filters(tk.Toplevel):
         clear_frame.pack(fill="x", pady=5)
 
         clear_b = tk.Button(clear_frame, text="Clear Filter", font="lucida 10 bold",
-                            command=self.clear_filter, foreground='white',
-                            background='#e74c3c', padx=20, pady=8,
-                            cursor="hand2", relief="raised", activebackground='#c0392b', bd=2,
-                            activeforeground='white')
-        clear_b.bind("<Enter>", lambda e: mouse_hover(clear_b, color='#c0392b'))
-        clear_b.bind("<Leave>", lambda e: mouse_not_hover(clear_b, color='#e74c3c'))
+                            command=self.clear_filter, foreground=button_fg_cancel,
+                            background=button_bg_cancel, padx=20, pady=8,
+                            cursor="hand2", relief="raised", activebackground='#fadbd8', bd=3,
+                            highlightbackground=button_border_color_cancel)
+        clear_b.bind("<Enter>", lambda e: mouse_hover(clear_b, color='#fadbd8'))
+        clear_b.bind("<Leave>", lambda e: mouse_not_hover(clear_b, color=button_bg_cancel))
         clear_b.pack(fill="x", pady=5)
 
         buttons_frame = tk.Frame(f1, background=background_color1)
@@ -1193,13 +1193,16 @@ class Filters(tk.Toplevel):
 
     def filters(self, button):
         if self.current_filter_button is not None:
-            self.current_filter_button.configure(background='#dfe6e9', relief='raised')
+            self.current_filter_button.configure(highlightbackground='#dfe6e9', relief='raised')
         
         self.filter_ = button['text'].lower()
         self.current_filter_button = button
         self.filter_intensity = 50
         
-        button.configure(background='#74b9ff', relief='sunken')
+        button.configure(highlightbackground='#74b9ff', relief='sunken')
+
+        self.intensity_scale.configure(state='normal')
+        self.intensity_scale.set(50)
 
         if self.filter_ == 'emboss':
             self.full_filter_img = self.image_copy.filter(ImageFilter.EMBOSS)
@@ -1217,16 +1220,13 @@ class Filters(tk.Toplevel):
             self.full_filter_img = self.image_copy.filter(ImageFilter.GaussianBlur)
             self.full_filter_img_resized = self.image_copy_resized.filter(ImageFilter.GaussianBlur)
 
-        self.intensity_scale.set(50)
-        self.intensity_scale.configure(state='normal')
         self.apply_filter_with_intensity()
 
     def apply_filter_with_intensity(self):
         if self.full_filter_img is None or self.full_filter_img_resized is None:
             return
 
-        intensity = self.intensity_scale.get()
-        self.filter_intensity = intensity
+        intensity = self.filter_intensity
         self.intensity_value_label.configure(text=f"{intensity}%")
 
         if intensity == 0:
@@ -1252,6 +1252,7 @@ class Filters(tk.Toplevel):
 
     def adjust_intensity(self, value):
         if self.full_filter_img is not None:
+            self.filter_intensity = int(value)
             self.apply_filter_with_intensity()
 
     def clear_filter(self):
@@ -1261,7 +1262,7 @@ class Filters(tk.Toplevel):
         self.filter_intensity = 50
         
         if self.current_filter_button is not None:
-            self.current_filter_button.configure(background='#dfe6e9', relief='raised')
+            self.current_filter_button.configure(highlightbackground='#dfe6e9', relief='raised')
             self.current_filter_button = None
         
         self.intensity_scale.set(50)
@@ -1276,9 +1277,9 @@ class Filters(tk.Toplevel):
     
     def on_filter_button_leave(self, button):
         if self.current_filter_button == button:
-            button.configure(background='#74b9ff')
+            button.configure(highlightbackground='#74b9ff')
         else:
-            button.configure(background='#dfe6e9')
+            button.configure(highlightbackground='#dfe6e9')
 
     def cancel(self):
         self.grab_release()
