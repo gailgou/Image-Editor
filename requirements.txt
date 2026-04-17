@@ -6,3 +6,4 @@ scipy==1.6.3
 six==1.16.0
 winshell==0.6
 pypiwin32==223
+pillow-heif==0.16.0

@@ -8,12 +8,21 @@ import PIL
 from PIL import ImageDraw
 import os
 
+try:
+    import pillow_heif
+    pillow_heif.register_heif_opener()
+    HEIC_SUPPORTED = True
+except ImportError:
+    HEIC_SUPPORTED = False
+
 from config import UIConfig, ImageConfig, SliderConfig, WindowConfig
 from utils import mouse_hover, mouse_not_hover
 from ui_components import Adjustments, Filters
 from image_processor import ImageTransformation, ImageComparison, ImageResizer
 from draw_tool import DrawTool
 from crop_tool import CropTool
+from watermark_tool import WatermarkTool
+from background_tool import BackgroundTool
 from global_features import HistoryManager, OriginalCompare
 
 
@@ -77,9 +86,11 @@ class ImageEditor(tk.Tk):
         self.history_manager = HistoryManager()
         self.original_compare = None
         
-        # 绘图和裁剪工具将在创建画布后初始化
+        # 工具将在创建画布后初始化
         self.draw_tool = None
         self.crop_tool = None
+        self.watermark_tool = None
+        self.background_tool = None
         
         # undo/redo 按钮引用
         self.undo_b = None
@@ -125,9 +136,11 @@ class ImageEditor(tk.Tk):
         self._load_icons()
         self._create_toolbars()
         
-        # 在创建画布后初始化绘图和裁剪工具
+        # 在创建画布后初始化工具
         self.draw_tool = DrawTool(self, self.image_canvas)
         self.crop_tool = CropTool(self, self.image_canvas)
+        self.watermark_tool = WatermarkTool(self, self.image_canvas)
+        self.background_tool = BackgroundTool(self, self.image_canvas)
         
         self._create_buttons()
         
@@ -138,8 +151,10 @@ class ImageEditor(tk.Tk):
         # 为工具设置按钮和图标引用
         self._setup_tools()
         
-        # 创建绘图工具栏
+        # 创建工具栏
         self._create_draw_toolbar()
+        self._create_watermark_toolbar()
+        self._create_background_toolbar()
     
     def _create_toolbars(self):
         """创建工具栏"""
@@ -286,16 +301,26 @@ class ImageEditor(tk.Tk):
             self.activate_crop
         )
         
+        self.watermark_b = self._create_toolbar_button(
+            self.center_toolbar, "Watermark", self.unchecked_icon,
+            self.activate_watermark
+        )
+        
+        self.background_b = self._create_toolbar_button(
+            self.center_toolbar, "Background", self.unchecked_icon,
+            self.activate_background
+        )
+        
         # 分隔线
         tk.Frame(self.center_toolbar, width=2, background="#1a252f").pack(side="left", fill="y", padx=10)
         
         # 旋转和翻转按钮
-        rotate_b = self._create_toolbar_button(
+        self.rotate_b = self._create_toolbar_button(
             self.center_toolbar, "Rotate", self.rotate_icon,
             self.rotate
         )
         
-        flip_b = self._create_toolbar_button(
+        self.flip_b = self._create_toolbar_button(
             self.center_toolbar, "Flip", self.flip_icon,
             self.mirror
         )
@@ -390,19 +415,36 @@ class ImageEditor(tk.Tk):
     
     def _create_draw_toolbar(self):
         """创建绘图工具栏 - 委托给draw_tool"""
-        # 为draw_tool设置图标引用
         self.draw_tool.set_icons(
             self.checked_icon, 
             self.unchecked_icon, 
             self.color_picker_icon
         )
         
-        # 创建绘图工具栏
         self.draw_tool.create_draw_toolbar(self.image_editor_window, self.top_toolbar)
+    
+    def _create_watermark_toolbar(self):
+        """创建水印工具栏 - 委托给watermark_tool"""
+        self.watermark_tool.set_icons(
+            self.checked_icon, 
+            self.unchecked_icon, 
+            self.color_picker_icon
+        )
+        
+        self.watermark_tool.create_watermark_toolbar(self.image_editor_window, self.top_toolbar)
+    
+    def _create_background_toolbar(self):
+        """创建背景工具栏 - 委托给background_tool"""
+        self.background_tool.set_icons(
+            self.checked_icon, 
+            self.unchecked_icon, 
+            self.color_picker_icon
+        )
+        
+        self.background_tool.create_background_toolbar(self.image_editor_window, self.top_toolbar)
     
     def _setup_tools(self):
         """设置工具的按钮引用"""
-        # 设置绘图工具的按钮引用
         self.draw_tool.set_buttons(
             self.draw_b, 
             self.crop_b, 
@@ -410,7 +452,6 @@ class ImageEditor(tk.Tk):
             self.filter_b
         )
         
-        # 设置裁剪工具的按钮引用
         self.crop_tool.set_buttons(
             self.crop_b, 
             self.crop_save, 
@@ -419,7 +460,38 @@ class ImageEditor(tk.Tk):
             self.filter_b
         )
         
-        # 设置裁剪工具的图标引用
+        self.watermark_tool.set_buttons(
+            self.watermark_b,
+            self.crop_b, 
+            self.draw_b, 
+            self.adjust_b, 
+            self.filter_b,
+            self.background_b,
+            self.reset_b,
+            self.undo_b,
+            self.redo_b,
+            self.open_image_button,
+            self.delete_b,
+            self.rotate_b,
+            self.flip_b
+        )
+        
+        self.background_tool.set_buttons(
+            self.background_b,
+            self.crop_b, 
+            self.draw_b, 
+            self.adjust_b, 
+            self.filter_b,
+            self.watermark_b,
+            self.reset_b,
+            self.undo_b,
+            self.redo_b,
+            self.open_image_button,
+            self.delete_b,
+            self.rotate_b,
+            self.flip_b
+        )
+        
         self.crop_tool.set_icons(
             self.checked_icon, 
             self.unchecked_icon, 
@@ -428,7 +500,6 @@ class ImageEditor(tk.Tk):
     
     def _update_tools_image_info(self):
         """更新工具的图像信息"""
-        # 更新绘图工具的图像信息
         self.draw_tool.update_image_info(
             self.image_before_draw,
             self.current_image_size,
@@ -437,8 +508,23 @@ class ImageEditor(tk.Tk):
             self.image_y_co
         )
         
-        # 更新裁剪工具的图像信息
         self.crop_tool.update_image_info(
+            self.current_image_size,
+            self.current_resized_image_size,
+            self.image_x_co,
+            self.image_y_co
+        )
+        
+        self.watermark_tool.update_image_info(
+            self.image_before_draw,
+            self.current_image_size,
+            self.current_resized_image_size,
+            self.image_x_co,
+            self.image_y_co
+        )
+        
+        self.background_tool.update_image_info(
+            self.image_before_draw,
             self.current_image_size,
             self.current_resized_image_size,
             self.image_x_co,
@@ -487,9 +573,13 @@ class ImageEditor(tk.Tk):
     
     def open_image(self):
         """打开图像"""
-        file_object = filedialog.askopenfile(
-            filetypes=(('jpg', '*.jpg'), ('png', '*.png'), ('jpeg', '*.jpeg'))
-        )
+        filetypes = [('All supported', '*.jpg *.jpeg *.png'), 
+                     ('jpg', '*.jpg'), ('png', '*.png'), ('jpeg', '*.jpeg')]
+        if HEIC_SUPPORTED:
+            filetypes[0] = ('All supported', '*.jpg *.jpeg *.png *.heic')
+            filetypes.append(('heic', '*.heic'))
+        
+        file_object = filedialog.askopenfile(filetypes=filetypes)
         if file_object:
             self.delete_b.configure(state="normal")
             
@@ -678,6 +768,20 @@ class ImageEditor(tk.Tk):
             self._update_tools_image_info()
             self.crop_tool.activate_crop()
     
+    def activate_watermark(self):
+        """激活水印模式 - 委托给watermark_tool"""
+        if self.original_image and not self.error:
+            # 确保图像信息已更新
+            self._update_tools_image_info()
+            self.watermark_tool.activate_watermark()
+    
+    def activate_background(self):
+        """激活背景模式 - 委托给background_tool"""
+        if self.original_image and not self.error:
+            # 确保图像信息已更新
+            self._update_tools_image_info()
+            self.background_tool.activate_background()
+    
     def crop_image(self):
         """裁剪图像 - 委托给crop_tool"""
         self.crop_tool.crop_image()
@@ -713,6 +817,14 @@ class ImageEditor(tk.Tk):
             if self.crop_tool and self.crop_tool.crop_active:
                 self.crop_tool.cleanup()
             
+            # 清理水印状态
+            if self.watermark_tool and self.watermark_tool.watermark_active:
+                self.watermark_tool.cleanup()
+            
+            # 清理背景状态
+            if self.background_tool and self.background_tool.background_active:
+                self.background_tool.cleanup()
+            
             self.image_copy.save(image_path)
             self.image_paths.insert(self.current_index + 1, image_path)
             self.current_index += 1
@@ -728,6 +840,10 @@ class ImageEditor(tk.Tk):
                 self.draw_tool.reset()
             elif self.crop_tool and self.crop_tool.crop_active:
                 self.crop_tool.reset()
+            elif self.watermark_tool and self.watermark_tool.watermark_active:
+                self.watermark_tool.reset()
+            elif self.background_tool and self.background_tool.background_active:
+                self.background_tool.reset()
             else:
                 current_original_image = self.image_paths[self.current_index]
                 self.show_image(image=current_original_image)
