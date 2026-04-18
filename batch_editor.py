@@ -60,8 +60,10 @@ class BatchImageEditor(tk.Tk):
     MAX_IMAGES = 5
     THUMBNAIL_SIZE = (80, 60)
     
-    def __init__(self):
+    def __init__(self, run_mainloop=True, from_home=False):
         super().__init__()
+        
+        self.from_home = from_home
         
         self._init_config()
         self._init_batch_state()
@@ -70,8 +72,12 @@ class BatchImageEditor(tk.Tk):
         self._create_splash_screen()
         self._create_main_window()
         
+        self._add_back_button()
+        
         self.show_splash_screen()
-        self.mainloop()
+        
+        if run_mainloop:
+            self.mainloop()
     
     def _init_config(self):
         """初始化配置"""
@@ -444,6 +450,17 @@ class BatchImageEditor(tk.Tk):
         button.pack(side="left", padx=5)
         
         return button
+    
+    def _add_back_button(self):
+        """添加返回首页按钮"""
+        if not self.from_home:
+            return
+        
+        back_b = self._create_toolbar_button(
+            self.right_toolbar, "Back to Home", self.power_off_icon,
+            self.exit_window,
+            bg="#3498db", hover_bg="#2980b9"
+        )
     
     def _create_draw_toolbar(self):
         """创建绘图工具栏"""
@@ -1208,3 +1225,7 @@ class BatchImageEditor(tk.Tk):
     def exit_window(self):
         """退出窗口"""
         self.destroy()
+        
+        if self.from_home:
+            from home_window import HomeWindow
+            home = HomeWindow()

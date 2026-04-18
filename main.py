@@ -29,8 +29,10 @@ from global_features import HistoryManager, OriginalCompare
 class ImageEditor(tk.Tk):
     """图片编辑器主窗口类"""
     
-    def __init__(self, use_splash=True):
+    def __init__(self, use_splash=True, run_mainloop=True, from_home=False):
         super().__init__()
+        
+        self.from_home = from_home
         
         self._init_config()
         self._init_image_state()
@@ -47,7 +49,8 @@ class ImageEditor(tk.Tk):
         else:
             self._skip_splash()
         
-        self.mainloop()
+        if run_mainloop:
+            self.mainloop()
     
     def _init_config(self):
         """初始化配置"""
@@ -590,7 +593,14 @@ class ImageEditor(tk.Tk):
     
     def _add_back_button(self):
         """添加返回首页按钮"""
-        pass
+        if not self.from_home:
+            return
+        
+        back_b = self._create_toolbar_button(
+            self.right_toolbar, "Back to Home", self.power_off_icon,
+            self.exit_window,
+            bg="#3498db", hover_bg="#2980b9"
+        )
     
     def open_image(self):
         """打开图像"""
@@ -981,6 +991,10 @@ class ImageEditor(tk.Tk):
     def exit_window(self):
         """退出窗口"""
         self.destroy()
+        
+        if self.from_home:
+            from home_window import HomeWindow
+            home = HomeWindow()
 
 
 if __name__ == "__main__":

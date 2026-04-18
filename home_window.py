@@ -131,11 +131,11 @@ class HomeWindow(tk.Tk):
         self.destroy()
         
         from main import ImageEditor
-        editor = ImageEditor()
+        editor = ImageEditor(from_home=True)
     
     def open_batch_image_editor(self):
         """打开批处理编辑器"""
         self.destroy()
         
         from batch_editor import BatchImageEditor
-        editor = BatchImageEditor()
+        editor = BatchImageEditor(from_home=True)
