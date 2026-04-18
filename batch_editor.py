@@ -72,6 +72,9 @@ class BatchImageEditor(tk.Tk):
         self._create_splash_screen()
         self._create_main_window()
         
+        # 立即设置全屏
+        self.wm_attributes('-fullscreen', True)
+        
         self._add_back_button()
         
         self.show_splash_screen()
