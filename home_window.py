@@ -3,6 +3,7 @@ from tkinter import messagebox
 from PIL import Image, ImageTk
 from config import UIConfig, ImageConfig
 from utils import mouse_hover, mouse_not_hover
+import sys
 
 
 class HomeWindow(tk.Tk):
@@ -30,9 +31,6 @@ class HomeWindow(tk.Tk):
         
         self.geometry(f"{window_width}x{window_height}+{x_co}+{y_co}")
         self.resizable(False, False)
-        
-        self.single_editor = None
-        self.batch_editor = None
     
     def _create_ui(self):
         """创建UI组件"""
@@ -130,24 +128,14 @@ class HomeWindow(tk.Tk):
     
     def open_single_image_editor(self):
         """打开单图处理编辑器"""
-        self.withdraw()
+        self.destroy()
         
         from main import ImageEditor
-        
-        def on_editor_close():
-            self.deiconify()
-        
-        self.single_editor = ImageEditor()
-        self.single_editor.protocol("WM_DELETE_WINDOW", on_editor_close)
+        editor = ImageEditor()
     
     def open_batch_image_editor(self):
         """打开批处理编辑器"""
-        self.withdraw()
+        self.destroy()
         
         from batch_editor import BatchImageEditor
-        
-        def on_editor_close():
-            self.deiconify()
-        
-        self.batch_editor = BatchImageEditor()
-        self.batch_editor.protocol("WM_DELETE_WINDOW", on_editor_close)
+        editor = BatchImageEditor()

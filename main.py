@@ -46,6 +46,8 @@ class ImageEditor(tk.Tk):
             self.show_splash_screen()
         else:
             self._skip_splash()
+        
+        self.mainloop()
     
     def _init_config(self):
         """初始化配置"""
