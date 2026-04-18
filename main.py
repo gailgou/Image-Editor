@@ -29,8 +29,10 @@ from global_features import HistoryManager, OriginalCompare
 class ImageEditor(tk.Tk):
     """图片编辑器主窗口类"""
     
-    def __init__(self):
+    def __init__(self, use_splash=True, run_mainloop=True, from_home=False):
         super().__init__()
+        
+        self.from_home = from_home
         
         self._init_config()
         self._init_image_state()
@@ -40,8 +42,15 @@ class ImageEditor(tk.Tk):
         self._create_splash_screen()
         self._create_main_window()
         
-        self.show_splash_screen()
-        self.mainloop()
+        self._add_back_button()
+        
+        if use_splash:
+            self.show_splash_screen()
+        else:
+            self._skip_splash()
+        
+        if run_mainloop:
+            self.mainloop()
     
     def _init_config(self):
         """初始化配置"""
@@ -571,6 +580,28 @@ class ImageEditor(tk.Tk):
             self.image_editor_window.pack(fill="both", expand=True)
             self.wm_attributes('-fullscreen', True)
     
+    def _skip_splash(self):
+        """跳过启动画面，直接显示主窗口"""
+        self.developer_label.destroy()
+        self.splash_frame.destroy()
+        self.loading_label.destroy()
+        self.wallpaper_label.destroy()
+        self.wm_overrideredirect(0)
+        
+        self.image_editor_window.pack(fill="both", expand=True)
+        self.wm_attributes('-fullscreen', True)
+    
+    def _add_back_button(self):
+        """添加返回首页按钮"""
+        if not self.from_home:
+            return
+        
+        back_b = self._create_toolbar_button(
+            self.right_toolbar, "Back to Home", self.power_off_icon,
+            self.exit_window,
+            bg="#3498db", hover_bg="#2980b9"
+        )
+    
     def open_image(self):
         """打开图像"""
         filetypes = [('All supported', '*.jpg *.jpeg *.png'), 
@@ -960,7 +991,12 @@ class ImageEditor(tk.Tk):
     def exit_window(self):
         """退出窗口"""
         self.destroy()
+        
+        if self.from_home:
+            from home_window import HomeWindow
+            home = HomeWindow()
 
 
 if __name__ == "__main__":
-    start = ImageEditor()
+    from home_window import HomeWindow
+    app = HomeWindow()
